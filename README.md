@@ -1,16 +1,27 @@
-Hacker Live Wallpaper
-=====================
+# Hacker Live Wallpaper
 
-An Android live wallpaper of bit sequences streaming down the screen.
+Falling columns of binary digits, katakana or custom text for Android 7.0 and newer. [Google Play](https://play.google.com/store/apps/details?id=com.gulshansingh.hackerlivewallpaper)
 
-This wallpaper can be downloaded from Google Play [here](https://play.google.com/store/apps/details?id=com.gulshansingh.hackerlivewallpaper).
+## Build and test
 
-Building
---------
+Use JDK 21 with Android SDK Platform 35 and Build Tools 35.0.0. Set `JAVA_HOME` and `ANDROID_HOME` to your local installations. The wrapper pins Gradle 8.10.2. Java sources target Java 17.
 
-To build the project, run `git submodule update --init --recursive` in the root project directory to download all of the submodules. Then import the `contrib/ColorPickerPreference`, `contrib/HoloEverywhere/ActionBarSherlock/actionbarsherlock`, `contrib/HoloEverywhere/library`, and `contrib/HoloEverywhere/addons/preferences` projects into Eclipse.
+```sh
+sdkmanager "platforms;android-35" "build-tools;35.0.0"
+./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug :app:lintDebug --continue
+```
 
-License
--------
+Robolectric downloads Android runtimes for APIs 24, 33 and 35 on the first run. No emulator is required. Open `app/build/reports/tests/testDebugUnitTest/index.html` and `app/build/reports/lint-results-debug.html` for details.
 
-MIT License, you can see the license [here](https://github.com/gsingh93/hacker-live-wallpaper/blob/master/LICENSE).
+## Verify the debug APK
+
+```sh
+apk=app/build/outputs/apk/debug/app-debug.apk
+unzip -tq "$apk"
+"$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$apk"
+"$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk"
+```
+
+Before a future release, verify the proposed version code 14 and version name 1.8.3 against the app's Google Play history.
+
+[MIT license](LICENSE)
