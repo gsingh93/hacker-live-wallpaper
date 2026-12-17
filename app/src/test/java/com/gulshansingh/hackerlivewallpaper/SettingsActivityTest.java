@@ -339,7 +339,12 @@ public class SettingsActivityTest {
     }
 
     public static class Restricted extends SettingsActivity {
-        @Override protected void onCreate(android.os.Bundle state){setTheme(R.style.AppTheme);super.onCreate(state);}
+        @Override
+        protected void onCreate(android.os.Bundle state) {
+            setTheme(R.style.AppTheme);
+            super.onCreate(state);
+        }
+
         List<String> actions = new ArrayList<>();
         boolean blocked;
 
@@ -431,5 +436,21 @@ public class SettingsActivityTest {
         dialog().cancel();
         idle();
         assertEquals(0xff00ff00, read(context).foreground());
+    }
+
+    @Test
+    @Config(sdk = {24, 26, 33, 35})
+    public void launcherAndThumbnail() {
+        var icon = context.getDrawable(R.mipmap.ic_launcher);
+        assertNotNull(icon);
+        if (android.os.Build.VERSION.SDK_INT >= 26) {
+            var adaptive = (android.graphics.drawable.AdaptiveIconDrawable) icon;
+            assertNotNull(adaptive.getBackground());
+            assertNotNull(adaptive.getForeground());
+            if (android.os.Build.VERSION.SDK_INT >= 33) assertNotNull(adaptive.getMonochrome());
+        }
+        assertTrue(
+                context.getDrawable(R.drawable.wallpaper_thumbnail)
+                        instanceof android.graphics.drawable.VectorDrawable);
     }
 }

@@ -2,4 +2,5 @@
 <resources>
     <color name="default_bit_color">#00FF00</color>
     <color name="default_background_color">#000000</color>
+    <color name="icon_background">#031710</color>
 </resources>

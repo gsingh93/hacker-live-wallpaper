@@ -82,7 +82,6 @@ public class CharacterSetPreferenceDialogFragment extends DialogFragment {
                 .create();
     }
 
-
     private void bind() {
         input.setEnabled(selected.custom());
         input.setText(drafts.getString(selected.id));

@@ -5,7 +5,7 @@
 
     <application
         android:allowBackup="true"
-        android:icon="@drawable/ic_launcher"
+        android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name">
         <activity
             android:name="com.gulshansingh.hackerlivewallpaper.SettingsActivity"
@@ -18,7 +18,6 @@
             </intent-filter>
         </activity>
 
-        <!-- TODO: Should this be exported? -->
         <service
             android:name="com.gulshansingh.hackerlivewallpaper.HackerWallpaperService"
             android:label="@string/app_name"
