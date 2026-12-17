@@ -5,4 +5,8 @@
     <string name="menu_reset_to_defaults">Reset to Defaults</string>
     <string name="bit_color_dialog_title">Bit Color</string>
     <string name="background_color_dialog_title">Background Color</string>
+    <string name="binary">Binary</string>
+    <string name="matrix">Matrix</string>
+    <string name="random_chars">Custom (random characters)</string>
+    <string name="exact_text">Custom (exact text)</string>
 </resources>

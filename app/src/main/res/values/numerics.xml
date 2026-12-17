@@ -4,4 +4,10 @@
     <integer name="default_text_size">36</integer>
     <integer name="default_falling_speed">100</integer>
     <integer name="default_change_bit_speed">100</integer>
+    <integer name="min_bits">1</integer>
+    <integer name="max_bits">15</integer>
+    <integer name="min_size">10</integer>
+    <integer name="max_size">100</integer>
+    <integer name="min_speed">50</integer>
+    <integer name="max_speed">200</integer>
 </resources>

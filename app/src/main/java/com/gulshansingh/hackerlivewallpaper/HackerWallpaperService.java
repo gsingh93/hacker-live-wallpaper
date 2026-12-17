@@ -1,15 +1,10 @@
 package com.gulshansingh.hackerlivewallpaper;
 
-import static com.gulshansingh.hackerlivewallpaper.SettingsActivity.KEY_BACKGROUND_COLOR;
 
 import android.graphics.Canvas;
 import android.os.Handler;
 import android.service.wallpaper.WallpaperService;
 import android.view.SurfaceHolder;
-
-import androidx.preference.PreferenceManager;
-
-import android.content.SharedPreferences;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,21 +31,15 @@ public class HackerWallpaperService extends WallpaperService {
         private final Handler handler = new Handler();
         private boolean visible = true;
 
-        /**
-         * The sequences to draw on the screen
-         */
+        /** The sequences to draw on the screen */
         private final List<BitSequence> sequences = new ArrayList<>();
 
-        private int width;
+        private int width, height;
 
-        /**
-         * The main runnable that is given to the Handler to draw the animation
-         */
+        /** The main runnable that is given to the Handler to draw the animation */
         private final Runnable drawRunnable = this::draw;
 
-        /**
-         * Draws all of the bit sequences on the screen
-         */
+        /** Draws all of the bit sequences on the screen */
         private void draw() {
             if (visible) {
                 // We can't have just one reset flag, because then the preview
@@ -89,20 +78,20 @@ public class HackerWallpaperService extends WallpaperService {
             }
         }
 
-        // TODO: Not all of the sequences need to be cleared
         private void resetSequences() {
-            SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(getApplicationContext());
-            int defaultColor = getApplicationContext().getColor(R.color.default_background_color);
-            int color = preferences.getInt(KEY_BACKGROUND_COLOR, defaultColor);
+            int color =
+                    com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.read(
+                                    getApplicationContext())
+                            .background();
             r = (color >> 16) & 0xFF;
             g = (color >> 8) & 0xFF;
             b = (color >> 0) & 0xFF;
             stop();
             sequences.clear();
-            int numSequences = (int) (1.5 * width / BitSequence.getWidth());
+            float columnWidth = BitSequence.getWidth();
+            int numSequences = (int) (1.5 * width / columnWidth);
             for (int i = 0; i < numSequences; i++) {
-                sequences.add(new BitSequence(
-                        (int) (i * BitSequence.getWidth() / 1.5)));
+                sequences.add(new BitSequence((int) (i * columnWidth / 1.5), height));
             }
             start();
         }
@@ -141,12 +130,11 @@ public class HackerWallpaperService extends WallpaperService {
         }
 
         @Override
-        public void onSurfaceChanged(SurfaceHolder holder, int format,
-                                     int width, int height) {
+        public void onSurfaceChanged(SurfaceHolder holder, int format, int width, int height) {
             super.onSurfaceChanged(holder, format, width, height);
             this.width = width;
 
-            BitSequence.setScreenDim(width, height);
+            this.height = height;
 
             // Initialize BitSequences
             resetSequences();

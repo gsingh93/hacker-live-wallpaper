@@ -1,103 +1,134 @@
 package com.gulshansingh.hackerlivewallpaper;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.*;
+
+import static org.junit.Assert.*;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.text.SpannableStringBuilder;
 
 import androidx.preference.PreferenceManager;
 
-import org.junit.Before;
-import org.junit.Test;
+import com.gulshansingh.hackerlivewallpaper.settings.*;
+
+import org.junit.*;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 
-import java.lang.reflect.Field;
-
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 33)
+@Config(sdk = {24, 33, 35})
 public class BitSequenceStyleTest {
+
     private Context context;
-    private SharedPreferences preferences;
+    private SharedPreferences prefs;
 
     @Before
-    public void setUp() {
+    public void setup() {
         context = RuntimeEnvironment.getApplication();
-        preferences = PreferenceManager.getDefaultSharedPreferences(context);
-        preferences.edit().clear().commit();
+        prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        prefs.edit().clear().apply();
+    }
+
+    private WallpaperSettings read() {
+        return WallpaperSettings.read(context);
     }
 
     @Test
-    public void configure_usesDefaults() throws Exception {
-        BitSequence.configure(context);
-
-        int defaultNumBits = context.getResources().getInteger(R.integer.default_num_bits);
-        int defaultTextSize = context.getResources().getInteger(R.integer.default_text_size);
-        int defaultBitColor = context.getColor(R.color.default_bit_color);
-
-        assertEquals(defaultNumBits, getStyleInt("numBits"));
-        assertEquals(defaultTextSize, getStyleInt("defaultTextSize"));
-        assertEquals(defaultTextSize, getStyleInt("defaultFallingSpeed"));
-        assertEquals(defaultBitColor, getStyleInt("color"));
-        assertEquals(100, getStyleInt("changeBitSpeed"));
-        assertTrue(getStyleBoolean("depthEnabled"));
-        assertTrue(getBitSequenceBoolean("isRandom"));
+    public void defaults() {
+        assertEquals(
+                new WallpaperSettings(
+                        CharacterMode.BINARY, "01", 10, 36, 100, 100, 0xff00ff00, 0xff000000, true),
+                read());
     }
 
     @Test
-    public void configure_customExactText_setsNumBitsToTextLength() throws Exception {
-        preferences.edit()
-                .putString("character_set_name", "Custom (exact text)")
-                .putString("custom_character_string", "HELLO")
-                .apply();
-
-        BitSequence.configure(context);
-
-        assertFalse(getBitSequenceBoolean("isRandom"));
-        assertEquals(5, getStyleInt("numBits"));
-    }
-
-    @Test(expected = RuntimeException.class)
-    public void configure_customRandomEmpty_throws() {
-        preferences.edit()
-                .putString("character_set_name", "Custom (random characters)")
-                .putString("custom_character_set", "")
-                .apply();
-
-        BitSequence.configure(context);
+    public void legacy() {
+        prefs.edit().putString(MODE, "Custom").putString(CharacterMode.RANDOM.key, " ab ").apply();
+        assertEquals(" ab ", read().text());
+        assertEquals(CharacterMode.RANDOM.id, prefs.getString(MODE, null));
     }
 
     @Test
-    public void configure_readsBitColorFromPreferences() throws Exception {
-        int customColor = 0xFF123456;
-        preferences.edit()
-                .putInt(SettingsActivity.KEY_BIT_COLOR, customColor)
+    public void unknown() {
+        prefs.edit().putString(MODE, "unknown").apply();
+        assertEquals(CharacterMode.BINARY, read().mode());
+    }
+
+    @Test
+    public void invalidTypes() {
+        prefs.edit()
+                .putString(BITS, "x")
+                .putBoolean(SIZE, false)
+                .putInt(DEPTH, 0)
+                .putString(FOREGROUND, "red")
+                .putInt(CharacterMode.EXACT.key, 12)
+                .putInt(MODE, 1)
                 .apply();
-
-        BitSequence.configure(context);
-
-        assertEquals(customColor, getStyleInt("color"));
+        defaults();
+        assertFalse(prefs.contains(CharacterMode.EXACT.key));
+        assertTrue(prefs.getBoolean(DEPTH, false));
+        assertEquals(10, prefs.getInt(BITS, 0));
     }
 
-    private int getStyleInt(String fieldName) throws Exception {
-        Field field = BitSequence.Style.class.getDeclaredField(fieldName);
-        field.setAccessible(true);
-        return field.getInt(null);
+    @Test
+    public void clampsRanges() {
+        prefs.edit().putInt(BITS, 0).putInt(SIZE, 999).putInt(FALL, 0).putInt(CHANGE, 201).apply();
+        WallpaperSettings s = read();
+        assertEquals(1, s.numBits());
+        assertEquals(100, s.textSize());
+        assertEquals(50, s.fallingSpeed());
+        assertEquals(200, s.changeBitSpeed());
     }
 
-    private boolean getStyleBoolean(String fieldName) throws Exception {
-        Field field = BitSequence.Style.class.getDeclaredField(fieldName);
-        field.setAccessible(true);
-        return field.getBoolean(null);
+    @Test
+    public void opaqueColors() {
+        prefs.edit().putInt(FOREGROUND, 0x123456).putInt(BACKGROUND, 0xab123456).apply();
+        assertEquals(0xff123456, read().foreground());
+        assertEquals(0xff123456, read().background());
     }
 
-    private boolean getBitSequenceBoolean(String fieldName) throws Exception {
-        Field field = BitSequence.class.getDeclaredField(fieldName);
-        field.setAccessible(true);
-        return field.getBoolean(null);
+    @Test
+    public void invalidCustom() {
+        for (String text : new String[] {"", "  ", "\u00a0\u200b\u200d\ufe0f"}) {
+            prefs.edit()
+                    .putString(MODE, CharacterMode.RANDOM.id)
+                    .putString(CharacterMode.RANDOM.key, text)
+                    .apply();
+            BitSequence.configure(context);
+            assertEquals(CharacterMode.BINARY, read().mode());
+        }
+    }
+
+    @Test
+    public void joinedEmoji() {
+        assertArrayEquals(
+                new String[] {"👩‍👩‍👧‍👧", "é", "😄"}, Graphemes.split("👩‍👩‍👧‍👧é😄"));
+    }
+
+    @Test
+    public void limitWholeClusters() {
+        String prefix = "x".repeat(1023);
+        for (String tail : new String[] {"👩‍👩‍👧‍👧", "é", "😄"}) {
+            String text = prefix + tail;
+            prefs.edit()
+                    .putString(MODE, CharacterMode.EXACT.id)
+                    .putString(CharacterMode.EXACT.key, text)
+                    .apply();
+            assertEquals(prefix, read().text());
+            assertEquals(text, prefs.getString(CharacterMode.EXACT.key, null));
+        }
+    }
+
+    @Test
+    public void rejectedPastePreservesSelectionAndDeletionWorks() {
+        SpannableStringBuilder buffer = new SpannableStringBuilder("x".repeat(1023) + "a");
+        buffer.setFilters(new android.text.InputFilter[] {Graphemes.FILTER});
+        buffer.replace(1023, 1024, "😄");
+        assertEquals("x".repeat(1023) + "a", buffer.toString());
+        buffer.delete(1023, 1024);
+        assertEquals(1023, buffer.length());
     }
 }
