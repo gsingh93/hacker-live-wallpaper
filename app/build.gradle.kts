@@ -38,7 +38,7 @@ dependencies {
     implementation(libs.preference)
     implementation(libs.appcompat)
     implementation(libs.material)
-    implementation(libs.colorpickerpreference)
+    implementation(libs.colorpickerview)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
     androidTestImplementation(libs.ext.junit)

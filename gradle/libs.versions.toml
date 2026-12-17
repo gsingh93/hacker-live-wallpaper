@@ -6,7 +6,7 @@ espressoCore = "3.6.1"
 appcompat = "1.7.1"
 material = "1.13.0"
 preference = "1.2.1"
-colorpickerpreference = "2.0.6"
+colorpickerview = "2.2.3"
 robolectric = "4.14.1"
 
 [libraries]
@@ -16,7 +16,7 @@ espresso-core = { group = "androidx.test.espresso", name = "espresso-core", vers
 appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
 material = { group = "com.google.android.material", name = "material", version.ref = "material" }
 preference = { group = "androidx.preference", name = "preference", version.ref = "preference" }
-colorpickerpreference = { group = "com.github.skydoves", name = "colorpickerpreference", version.ref = "colorpickerpreference" }
+colorpickerview = { group = "com.github.skydoves", name = "colorpickerview", version.ref = "colorpickerview" }
 robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
 
 [plugins]

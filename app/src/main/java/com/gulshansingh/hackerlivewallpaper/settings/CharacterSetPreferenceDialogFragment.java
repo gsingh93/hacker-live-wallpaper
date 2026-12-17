@@ -1,151 +1,127 @@
 package com.gulshansingh.hackerlivewallpaper.settings;
 
-import android.content.Context;
+import android.app.Dialog;
 import android.content.SharedPreferences;
-import android.content.res.Resources;
 import android.os.Bundle;
-import android.text.Editable;
-import android.text.TextWatcher;
-import android.view.LayoutInflater;
+import android.text.*;
 import android.view.View;
-import android.widget.AdapterView;
-import android.widget.Button;
-import android.widget.EditText;
-import android.widget.Spinner;
+import android.widget.*;
 
 import androidx.appcompat.app.AlertDialog;
-import androidx.preference.Preference;
-import androidx.preference.PreferenceDialogFragmentCompat;
+import androidx.fragment.app.DialogFragment;
 import androidx.preference.PreferenceManager;
 
 import com.gulshansingh.hackerlivewallpaper.R;
 
-import java.util.Arrays;
-import java.util.List;
-
-public class CharacterSetPreferenceDialogFragment extends PreferenceDialogFragmentCompat {
-    public static final String BINARY_CHAR_SET = "01";
-    public static final String MATRIX_CHAR_SET = "ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ";
-
-    private EditText mEditText;
-    private Spinner mSpinner;
-
-    private final Preference mPreference;
-
-    public CharacterSetPreferenceDialogFragment(Preference preference) {
-        mPreference = preference;
-
-        final Bundle b = new Bundle();
-        b.putString(ARG_KEY, mPreference.getKey());
-        setArguments(b);
-    }
+public class CharacterSetPreferenceDialogFragment extends DialogFragment {
+    private CharacterMode original, selected;
+    private Bundle initial, drafts;
+    private EditText input;
+    private SharedPreferences prefs;
+    private boolean switched;
 
     @Override
-    protected void onBindDialogView(View view) {
-        super.onBindDialogView(view);
-
-        SharedPreferences sp = PreferenceManager.getDefaultSharedPreferences(getContext());
-        String characterSetName = sp.getString("character_set_name", "Binary");
-
-        Resources resources = getContext().getResources();
-        List<String> characterSets =
-                Arrays.asList(resources.getStringArray(R.array.character_sets));
-
-        mEditText = view.findViewById(R.id.preference_character_set);
-        mEditText.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-            }
-
-            @Override
-            public void afterTextChanged(Editable s) {
-                disablePosButton(s.length() == 0);
-            }
-        });
-
-        mSpinner = view.findViewById(R.id.preference_character_set_name);
-        mSpinner.setSelection(characterSets.indexOf(characterSetName));
-        mSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                String characterSetName = mSpinner.getSelectedItem().toString();
-                updateEditText(characterSetName);
-            }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {
-            }
-        });
-    }
-
-    private void disablePosButton(boolean disable) {
-        Button posButton = ((AlertDialog) getDialog()).getButton(AlertDialog.BUTTON_POSITIVE);
-        posButton.setEnabled(!disable);
-    }
-
-    private void updateEditText(String characterSetName) {
-        SharedPreferences sp = PreferenceManager.getDefaultSharedPreferences(getContext());
-
-        String characterSet;
-        switch (characterSetName) {
-            case "Binary":
-                characterSet = BINARY_CHAR_SET;
-                mEditText.setEnabled(false);
-                break;
-            case "Matrix":
-                characterSet = MATRIX_CHAR_SET;
-                mEditText.setEnabled(false);
-                break;
-            case "Custom (random characters)":
-                mEditText.setEnabled(true);
-                characterSet = sp.getString("custom_character_set", "");
-                disablePosButton(characterSet.isEmpty());
-                break;
-            case "Custom (exact text)":
-                mEditText.setEnabled(true);
-                characterSet = sp.getString("custom_character_string", "");
-                disablePosButton(characterSet.isEmpty());
-                break;
-            default:
-                if (!characterSetName.equals("Custom")) { // Legacy charset name
-                    throw new RuntimeException("Invalid character set " + characterSetName);
-                } else {
-                    sp.edit().putString("character_set_name", "Custom (random characters)")
-                            .apply();
-                    mEditText.setEnabled(true);
-                    characterSet = sp.getString("custom_character_set", "");
-                    disablePosButton(characterSet.isEmpty());
-                }
-                break;
+    public Dialog onCreateDialog(Bundle state) {
+        prefs = PreferenceManager.getDefaultSharedPreferences(requireContext());
+        if (state == null) {
+            original = selected = WallpaperSettings.read(requireContext()).mode();
+            initial = new Bundle();
+            var values = prefs.getAll();
+            for (CharacterMode mode : CharacterMode.values())
+                initial.putString(mode.id, mode.text(values));
+            drafts = new Bundle(initial);
+        } else {
+            original = CharacterMode.parse(state.getString("original"));
+            selected = CharacterMode.parse(state.getString("selected"));
+            initial = state.getBundle("initial");
+            drafts = state.getBundle("drafts");
+            switched = state.getBoolean("switched");
         }
+        View view = View.inflate(requireContext(), R.layout.preference_dialog_character_set, null);
+        input = view.findViewById(R.id.preference_character_set);
+        Spinner spinner = view.findViewById(R.id.preference_character_set_name);
+        ArrayAdapter<String> adapter =
+                new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_item);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        for (CharacterMode mode : CharacterMode.values()) adapter.add(getString(mode.label));
+        spinner.setAdapter(adapter);
+        spinner.setSelection(selected.ordinal());
+        input.setFilters(new InputFilter[] {Graphemes.FILTER});
+        input.addTextChangedListener(
+                new TextWatcher() {
+                    public void beforeTextChanged(
+                            CharSequence s, int start, int count, int after) {}
 
-        mEditText.setText(characterSet);
+                    public void onTextChanged(CharSequence s, int start, int before, int count) {}
+
+                    public void afterTextChanged(Editable text) {
+                        drafts.putString(selected.id, text.toString());
+                        validate();
+                    }
+                });
+        bind();
+        spinner.setOnItemSelectedListener(
+                new AdapterView.OnItemSelectedListener() {
+                    public void onItemSelected(
+                            AdapterView<?> parent, View child, int position, long id) {
+                        CharacterMode mode = CharacterMode.values()[position];
+                        if (selected != mode) {
+                            selected = mode;
+                            switched = true;
+                            bind();
+                        }
+                    }
+
+                    public void onNothingSelected(AdapterView<?> parent) {}
+                });
+        return new AlertDialog.Builder(requireContext())
+                .setTitle(R.string.character_set)
+                .setView(view)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok, (dialog, which) -> save())
+                .create();
+    }
+
+
+    private void bind() {
+        input.setEnabled(selected.custom());
+        input.setText(drafts.getString(selected.id));
     }
 
     @Override
-    protected View onCreateDialogView(Context context) {
-        LayoutInflater inflater = getActivity().getLayoutInflater();
-        return inflater.inflate(R.layout.preference_dialog_character_set, null);
+    public void onStart() {
+        super.onStart();
+        validate();
+    }
+
+    private void validate() {
+        if (getDialog() instanceof AlertDialog dialog
+                && dialog.getButton(AlertDialog.BUTTON_POSITIVE) != null)
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                    .setEnabled(Graphemes.visible(input.getText().toString()));
     }
 
     @Override
-    public void onDialogClosed(boolean positiveResult) {
-        if (positiveResult) {
-            SharedPreferences.Editor editor =
-                    PreferenceManager.getDefaultSharedPreferences(getContext()).edit();
-            String characterSetName = mSpinner.getSelectedItem().toString();
-            editor.putString("character_set_name", characterSetName);
-            if (characterSetName.equals("Custom (random characters)")) {
-                editor.putString("custom_character_set", mEditText.getText().toString());
-            } else if (characterSetName.equals("Custom (exact text)")) {
-                editor.putString("custom_character_string", mEditText.getText().toString());
-            }
-            editor.apply();
-            mPreference.setSummary("Character set is " + characterSetName);
-        }
+    public void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putString("original", original.id);
+        out.putString("selected", selected.id);
+        out.putBundle("initial", initial);
+        out.putBundle("drafts", drafts);
+        out.putBoolean("switched", switched);
+    }
+
+    private void save() {
+        String text = drafts.getString(selected.id);
+        if (!Graphemes.visible(text)) return;
+        boolean edited = !text.equals(initial.getString(selected.id));
+        // Keep newer text from other windows unless the user edited this draft
+        // or explicitly selected a custom mode that another window cleared.
+        boolean restore =
+                switched && selected.custom() && !Graphemes.visible(selected.text(prefs.getAll()));
+        if (!edited && !restore && selected == original) return;
+        SharedPreferences.Editor editor = prefs.edit();
+        if (selected.custom() && (edited || restore)) editor.putString(selected.key, text);
+        editor.putString(WallpaperSettings.MODE, selected.id).apply();
     }
 }

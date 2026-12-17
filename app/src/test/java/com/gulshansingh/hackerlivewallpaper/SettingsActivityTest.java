@@ -1,0 +1,435 @@
+package com.gulshansingh.hackerlivewallpaper;
+
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.*;
+
+import static org.junit.Assert.*;
+import static org.robolectric.Shadows.shadowOf;
+import static org.robolectric.util.ReflectionHelpers.*;
+
+import android.app.Dialog;
+import android.app.WallpaperManager;
+import android.content.*;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.graphics.drawable.ColorDrawable;
+import android.os.Looper;
+import android.view.*;
+import android.widget.*;
+
+import androidx.core.graphics.Insets;
+import androidx.core.view.*;
+import androidx.fragment.app.DialogFragment;
+import androidx.preference.*;
+import androidx.preference.PreferenceManager;
+
+import com.gulshansingh.hackerlivewallpaper.settings.*;
+import com.skydoves.colorpickerview.ColorPickerView;
+
+import org.junit.*;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.android.controller.ActivityController;
+import org.robolectric.annotation.Config;
+import org.robolectric.fakes.RoboMenuItem;
+import org.robolectric.shadows.ShadowToast;
+
+import java.util.*;
+
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = {24, 33, 35})
+public class SettingsActivityTest {
+
+    private Context context;
+    private SharedPreferences prefs;
+
+    @Before
+    public void setup() {
+        setStaticField(SettingsActivity.class, "applied", null);
+        context = RuntimeEnvironment.getApplication();
+        prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        prefs.edit().clear().apply();
+    }
+
+    private ActivityController<SettingsActivity> controller;
+    private static final String CHARACTERS = "character_set_prefs";
+
+    private void start() {
+        controller = Robolectric.buildActivity(SettingsActivity.class).setup();
+        idle();
+    }
+
+    private void idle() {
+        shadowOf(Looper.getMainLooper()).idle();
+    }
+
+    private SettingsActivity.SettingsFragment screen() {
+        return (SettingsActivity.SettingsFragment)
+                controller
+                        .get()
+                        .getSupportFragmentManager()
+                        .findFragmentById(R.id.fragment_container);
+    }
+
+    private Dialog dialog() {
+        return ((DialogFragment) screen().getChildFragmentManager().findFragmentByTag("editor"))
+                .requireDialog();
+    }
+
+    private void open(String key) {
+        screen().onDisplayPreferenceDialog(screen().findPreference(key));
+        idle();
+    }
+
+    private void rotate() {
+        controller.recreate();
+        idle();
+    }
+
+    private Button ok() {
+        return dialog().findViewById(android.R.id.button1);
+    }
+
+    private void confirm() {
+        ok().performClick();
+        idle();
+    }
+
+    private EditText input() {
+        return dialog().findViewById(R.id.preference_character_set);
+    }
+
+    private void select(CharacterMode mode) {
+        dialog().<Spinner>findViewById(R.id.preference_character_set_name)
+                .setSelection(mode.ordinal());
+        idle();
+    }
+
+    private void reset(SettingsActivity activity) {
+        activity.onOptionsItemSelected(new RoboMenuItem(R.id.menu_reset_to_defaults));
+        idle();
+    }
+
+    @After
+    public void close() {
+        if (controller != null) controller.close();
+    }
+
+    @Test
+    public void repairsBeforeInflation() {
+        prefs.edit().putString(SIZE, "bad").putString(DEPTH, "bad").putInt(MODE, 12).apply();
+        start();
+        assertEquals(36, screen().<SeekBarPreference>findPreference(SIZE).getValue());
+        assertTrue(screen().<CheckBoxPreference>findPreference(DEPTH).isChecked());
+    }
+
+    @Test
+    public void resetInPlace() {
+        prefs.edit()
+                .putInt(SIZE, 90)
+                .putInt(FOREGROUND, 0xff123456)
+                .putInt(BACKGROUND, 0xffffffff)
+                .apply();
+        start();
+        var original = screen();
+        reset(controller.get());
+        assertSame(original, screen());
+        assertEquals(36, screen().<SeekBarPreference>findPreference(SIZE).getValue());
+        assertEquals(0xff00ff00, prefs.getInt(FOREGROUND, 0));
+        assertEquals(0xff000000, prefs.getInt(BACKGROUND, 0));
+    }
+
+    @Test
+    public void independentDraftsRotate() {
+        start();
+        open(CHARACTERS);
+        select(CharacterMode.RANDOM);
+        input().setText("abc");
+        select(CharacterMode.EXACT);
+        input().setText(" hello ");
+        rotate();
+        assertEquals(" hello ", input().getText().toString());
+        select(CharacterMode.RANDOM);
+        assertEquals("abc", input().getText().toString());
+        select(CharacterMode.EXACT);
+        confirm();
+        assertEquals(" hello ", read(context).text());
+        assertFalse(screen().findPreference(BITS).isEnabled());
+        assertEquals(
+                context.getString(R.string.exact_text),
+                screen().findPreference(CHARACTERS).getSummary());
+    }
+
+    @Test
+    public void cancelAndDuplicate() {
+        start();
+        open(CHARACTERS);
+        Dialog first = dialog();
+        open(CHARACTERS);
+        assertSame(first, dialog());
+        select(CharacterMode.EXACT);
+        input().setText("discard");
+        dialog().cancel();
+        idle();
+        assertFalse(prefs.contains(CharacterMode.EXACT.key));
+        assertEquals(CharacterMode.BINARY, read(context).mode());
+    }
+
+    @Test
+    public void invisibleText() {
+        start();
+        open(CHARACTERS);
+        select(CharacterMode.RANDOM);
+        for (String text : new String[] {"", "  ", "\u200b\u200c\u200d", "\u00ad\ufe0f"}) {
+            input().setText(text);
+            assertFalse(ok().isEnabled());
+        }
+        input().setText("👩‍👩‍👧‍👧");
+        assertTrue(ok().isEnabled());
+    }
+
+    @Test
+    public void emojiPasteAtLimit() {
+        start();
+        open(CHARACTERS);
+        select(CharacterMode.EXACT);
+        input().setText("x".repeat(1023) + "Z");
+        input().getText().replace(1023, 1024, "👩‍👩‍👧‍👧");
+        assertEquals('Z', input().getText().charAt(1023));
+        input().getText().delete(1023, 1024);
+        assertEquals(1023, input().length());
+    }
+
+    @Test
+    public void staleDialogSurvivesRotation() {
+        prefs.edit()
+                .putString(MODE, CharacterMode.EXACT.id)
+                .putString(CharacterMode.EXACT.key, "old")
+                .apply();
+        start();
+        open(CHARACTERS);
+        prefs.edit()
+                .putString(MODE, CharacterMode.MATRIX.id)
+                .putString(CharacterMode.EXACT.key, "new")
+                .apply();
+        rotate();
+        confirm();
+        assertEquals(CharacterMode.MATRIX, read(context).mode());
+        assertEquals("new", prefs.getString(CharacterMode.EXACT.key, null));
+    }
+
+    @Test
+    public void untouchedLegacyText() {
+        String legacy = "a".repeat(1200);
+        prefs.edit()
+                .putString(MODE, CharacterMode.EXACT.id)
+                .putString(CharacterMode.EXACT.key, legacy)
+                .apply();
+        start();
+        open(CHARACTERS);
+        assertEquals(1024, input().length());
+        confirm();
+        assertEquals(legacy, prefs.getString(CharacterMode.EXACT.key, null));
+    }
+
+    @Test
+    public void explicitCustomAfterOtherWindowReset() {
+        prefs.edit().putString(CharacterMode.RANDOM.key, "ABC").apply();
+        start();
+        open(CHARACTERS);
+        try (var other = Robolectric.buildActivity(SettingsActivity.class).setup()) {
+            reset(other.get());
+            select(CharacterMode.RANDOM);
+            assertEquals("ABC", input().getText().toString());
+            confirm();
+            assertEquals(CharacterMode.RANDOM, read(context).mode());
+            assertEquals("ABC", read(context).text());
+        }
+    }
+
+    @Test
+    public void twoWindowsRestoreSlider() {
+        start();
+        try (var other = Robolectric.buildActivity(SettingsActivity.class).setup()) {
+            var second =
+                    (SettingsActivity.SettingsFragment)
+                            other.get()
+                                    .getSupportFragmentManager()
+                                    .findFragmentById(R.id.fragment_container);
+            second.<SeekBarPreference>findPreference(SIZE).setValue(60);
+            other.pause();
+            assertEquals(60, screen().<SeekBarPreference>findPreference(SIZE).getValue());
+            screen().<SeekBarPreference>findPreference(SIZE).setValue(36);
+            assertEquals(36, prefs.getInt(SIZE, 0));
+            controller.pause();
+            WallpaperSettings applied = getStaticField(SettingsActivity.class, "applied");
+            assertEquals(36, applied.textSize());
+            controller.resume();
+            other.resume();
+        }
+    }
+
+    @Test
+    public void pauseThenStop() {
+        start();
+        setStaticField(HackerWallpaperService.class, "reset", false);
+        controller.pause();
+        assertFalse((Boolean) getStaticField(HackerWallpaperService.class, "reset"));
+        prefs.edit().putInt(SIZE, 45).apply();
+        controller.stop();
+        assertTrue((Boolean) getStaticField(HackerWallpaperService.class, "reset"));
+        controller.restart().start().resume();
+    }
+
+    @Test
+    public void percentagesRebind() {
+        start();
+        var slider = screen().<SeekBarPreference>findPreference(FALL);
+        var view =
+                LayoutInflater.from(controller.get())
+                        .inflate(slider.getLayoutResource(), screen().getListView(), false);
+        var holder = PreferenceViewHolder.createInstanceForTests(view);
+        TextView label = view.findViewById(androidx.preference.R.id.seekbar_value);
+        for (int value : new int[] {100, 121, 100, 200}) {
+            slider.setValue(value);
+            slider.onBindViewHolder(holder);
+            assertEquals(value + "%", label.getText().toString());
+        }
+    }
+
+    @Test
+    public void scrollPosition() {
+        start();
+        var list = screen().getListView();
+        list.layout(0, 0, 400, 300);
+        list.scrollBy(0, 200);
+        int offset = list.computeVerticalScrollOffset();
+        assertTrue(offset > 0);
+        controller.pause().stop().restart().start().resume();
+        assertSame(list, screen().getListView());
+        assertEquals(offset, list.computeVerticalScrollOffset());
+    }
+
+    @Test
+    @Config(sdk = 35)
+    public void systemBarsAndCutout() {
+        start();
+        View root = controller.get().findViewById(R.id.settings_root);
+        var bars =
+                new WindowInsetsCompat.Builder()
+                        .setInsets(WindowInsetsCompat.Type.systemBars(), Insets.of(0, 80, 0, 60))
+                        .setInsets(WindowInsetsCompat.Type.displayCutout(), Insets.of(20, 90, 0, 0))
+                        .build();
+        ViewCompat.dispatchApplyWindowInsets(root, bars);
+        assertEquals(90, root.getPaddingTop());
+        assertEquals(20, root.getPaddingLeft());
+        assertEquals(60, root.getPaddingBottom());
+    }
+
+    @Test
+    public void directPicker() {
+        start();
+        screen().findPreference("set_as_wallpaper").performClick();
+        Intent intent = shadowOf(controller.get()).getNextStartedActivity();
+        assertEquals(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER, intent.getAction());
+        assertEquals(
+                new ComponentName(context, HackerWallpaperService.class),
+                intent.getParcelableExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT));
+    }
+
+    public static class Restricted extends SettingsActivity {
+        @Override protected void onCreate(android.os.Bundle state){setTheme(R.style.AppTheme);super.onCreate(state);}
+        List<String> actions = new ArrayList<>();
+        boolean blocked;
+
+        @Override
+        public void startActivity(Intent i) {
+            actions.add(i.getAction());
+            if (blocked) throw new SecurityException();
+            if (actions.size() == 1) throw new ActivityNotFoundException();
+        }
+    }
+
+    @Test
+    public void chooserFallback() {
+        try (var c = Robolectric.buildActivity(Restricted.class).setup()) {
+            c.get().chooseWallpaper();
+            assertEquals(
+                    Arrays.asList(
+                            WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER,
+                            WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER),
+                    c.get().actions);
+        }
+    }
+
+    @Test
+    public void restrictedPicker() {
+        try (var c = Robolectric.buildActivity(Restricted.class).setup()) {
+            c.get().blocked = true;
+            c.get().chooseWallpaper();
+            assertEquals(2, c.get().actions.size());
+            assertEquals(
+                    context.getString(R.string.picker_unavailable),
+                    ShadowToast.getTextOfLatestToast());
+        }
+    }
+
+    private int swatch() {
+        return ((ColorDrawable) dialog().findViewById(R.id.swatch).getBackground()).getColor();
+    }
+
+    private void adjustBrightness() {
+        View slider = dialog().findViewById(R.id.brightness);
+        assertTrue(slider.getWidth() > 0);
+        for (int action :
+                new int[] {
+                    MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP
+                }) {
+            MotionEvent e =
+                    MotionEvent.obtain(
+                            0, 1, action, slider.getWidth() * 0.4f, slider.getHeight() / 2f, 0);
+            slider.dispatchTouchEvent(e);
+            e.recycle();
+        }
+        idle();
+    }
+
+    @Test
+    public void restoredForeground() {
+        prefs.edit().putInt(FOREGROUND, 0xff123456).apply();
+        start();
+        open(FOREGROUND);
+        rotate();
+        assertEquals(0xff123456, swatch());
+        dialog().<ColorPickerView>findViewById(R.id.wheel).fireColorListener(0xff123455, false);
+        confirm();
+        assertEquals(0xff123456, read(context).foreground());
+    }
+
+    @Test
+    public void brightnessRotatesAndSavesOnlyOnConfirm() {
+        start();
+        open(FOREGROUND);
+        adjustBrightness();
+        int draft = swatch();
+        assertNotEquals(0xff00ff00, draft);
+        assertEquals(0xff00ff00, read(context).foreground());
+        rotate();
+        assertEquals(draft, swatch());
+        prefs.edit().putInt(BACKGROUND, 0xff123456).apply();
+        confirm();
+        assertEquals(draft, read(context).foreground());
+        assertEquals(0xff123456, read(context).background());
+    }
+
+    @Test
+    public void cancelColor() {
+        start();
+        open(FOREGROUND);
+        adjustBrightness();
+        dialog().cancel();
+        idle();
+        assertEquals(0xff00ff00, read(context).foreground());
+    }
+}
