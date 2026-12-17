@@ -1,79 +1,66 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PreferenceScreen xmlns:custom="http://schemas.android.com/apk/res-auto"
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto">
+    xmlns:android="http://schemas.android.com/apk/res/android">
 
     <Preference
-        android:title="Set as wallpaper"
+        android:title="@string/set_as_wallpaper"
         android:key="set_as_wallpaper" />
 
     <!-- min and showSeekBarValue are AndroidX attributes -->
     <SeekBarPreference
         android:id="@+id/num_bits_preference"
         android:key="num_bits"
-        android:title="Number of Bits"
-        android:defaultValue="10"
-        android:max="15"
-        custom:min="1"
+        android:title="@string/number_of_bits"
+        android:defaultValue="@integer/default_num_bits"
+        android:max="@integer/max_bits"
+        custom:min="@integer/min_bits"
         custom:showSeekBarValue="true" />
 
     <com.gulshansingh.hackerlivewallpaper.settings.PercentSeekBarPreference
-        android:max="200"
+        android:max="@integer/max_speed"
         android:defaultValue="@integer/default_falling_speed"
         android:key="falling_speed"
-        android:title="Falling Speed"
+        android:title="@string/falling_speed"
         custom:showSeekBarValue="true"
-        custom:min="50" />
+        custom:min="@integer/min_speed" />
 
     <com.gulshansingh.hackerlivewallpaper.settings.PercentSeekBarPreference
-        android:max="200"
-        custom:min="50"
+        android:max="@integer/max_speed"
+        custom:min="@integer/min_speed"
         custom:showSeekBarValue="true"
         android:defaultValue="@integer/default_change_bit_speed"
         android:key="change_bit_speed"
-        android:title="Bit Change Speed" />
+        android:title="@string/bit_change_speed" />
 
     <SeekBarPreference
         android:key="text_size"
-        android:title="Text Size"
-        android:defaultValue="36"
-        android:max="100"
-        custom:min="10"
+        android:title="@string/text_size"
+        android:defaultValue="@integer/default_text_size"
+        android:max="@integer/max_size"
+        custom:min="@integer/min_size"
         custom:showSeekBarValue="true" />
 
     <com.gulshansingh.hackerlivewallpaper.settings.CharacterSetPreference
         android:key="character_set_prefs"
         android:persistent="false"
-        android:title="Character Set" />
+        android:title="@string/character_set" />
 
-    <com.skydoves.colorpickerpreference.ColorPickerPreference
+    <com.gulshansingh.hackerlivewallpaper.settings.ColorPreference
         android:defaultValue="@color/default_bit_color"
         android:key="bit_color"
-        android:summary="Choose the bit color"
-        android:title="Bit Color"
-        app:default_color="@color/default_bit_color"
-        app:preference_dialog_title="@string/bit_color_dialog_title"
-        app:preference_dialog_positive="@android:string/ok"
-        app:preference_dialog_negative="@android:string/cancel"
-        app:preference_attachAlphaSlideBar="false"
-        app:preference_attachBrightnessSlideBar="true" />
+        android:summary="@string/choose_the_bit_color"
+        android:title="@string/bit_color_dialog_title" />
 
-    <com.skydoves.colorpickerpreference.ColorPickerPreference
+    <com.gulshansingh.hackerlivewallpaper.settings.ColorPreference
         android:defaultValue="@color/default_background_color"
         android:key="background_color"
-        android:summary="Choose the background color"
-        android:title="Background Color"
-        app:default_color="@color/default_background_color"
-        app:preference_dialog_title="@string/background_color_dialog_title"
-        app:preference_dialog_positive="@android:string/ok"
-        app:preference_dialog_negative="@android:string/cancel"
-        app:preference_attachAlphaSlideBar="false"
-        app:preference_attachBrightnessSlideBar="true" />
+        android:summary="@string/choose_the_background_color"
+        android:title="@string/background_color_dialog_title" />
 
     <CheckBoxPreference
         android:defaultValue="true"
         android:key="enable_depth"
-        android:summary="Make some sequences appear to be behind others"
-        android:title="Enable Depth" />
+        android:summary="@string/depth_summary"
+        android:title="@string/enable_depth" />
 
 </PreferenceScreen>
