@@ -108,7 +108,7 @@ public class SettingsActivity extends AppCompatActivity {
             prefs = PreferenceManager.getDefaultSharedPreferences(requireContext());
             WallpaperSettings.repair(requireContext());
             setPreferencesFromResource(R.xml.prefs, rootKey);
-            findPreference("set_as_wallpaper")
+            findPreference(PICKER)
                     .setOnPreferenceClickListener(
                             pref -> {
                                 ((SettingsActivity) requireActivity()).chooseWallpaper();
@@ -143,8 +143,7 @@ public class SettingsActivity extends AppCompatActivity {
             this.<SeekBarPreference>findPreference(FALL).setValue(settings.fallingSpeed());
             this.<SeekBarPreference>findPreference(CHANGE).setValue(settings.changeBitSpeed());
             this.<CheckBoxPreference>findPreference(DEPTH).setChecked(settings.depth());
-            this.<CharacterSetPreference>findPreference("character_set_prefs")
-                    .showMode(settings.mode());
+            this.<CharacterSetPreference>findPreference(CHARACTERS).showMode(settings.mode());
             this.<ColorPreference>findPreference(FOREGROUND).showColor(settings.foreground());
             this.<ColorPreference>findPreference(BACKGROUND).showColor(settings.background());
         }
