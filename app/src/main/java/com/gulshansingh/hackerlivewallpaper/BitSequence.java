@@ -18,28 +18,27 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
 /**
- * A class that stores a list of bits. The first bit is removed and a new bit is appended at a fixed
- * interval. Calling the draw method of displays the bit sequence vertically on the screen. Every
- * time a bit is changed, the position of the sequence on the screen will be shifted downward.
- * Moving past the bottom of the screen will cause the sequence to be placed above the screen
+ * One falling column of graphemes. Random modes replace the top symbol with a new symbol at
+ * the bottom on each tick. Exact text keeps its order with the first grapheme at the bottom.
+ * The column starts above its surface and resets after the last glyph passes the bottom.
  *
  * @author Gulshan Singh
  */
 public class BitSequence {
 
-    /** The Mask to use for blurred text */
+    /** Mask for blurred text */
     private static final BlurMaskFilter blurFilter = new BlurMaskFilter(3, Blur.NORMAL);
 
-    /** The Mask to use for slightly blurred text */
+    /** Mask for slightly blurred text */
     private static final BlurMaskFilter slightBlurFilter = new BlurMaskFilter(2, Blur.NORMAL);
 
-    /** The Mask to use for regular text */
+    /** Mask for regular text */
     private static final BlurMaskFilter regularFilter = null;
 
-    /** The height of the screen */
+    /** Height of the surface that owns this column, in pixels. */
     private final int height;
 
-    /** The bits this sequence stores */
+    /** Graphemes in drawing order, from top to bottom. */
     private final ArrayDeque<String> bits = new ArrayDeque<>();
 
     /** A variable used for all operations needing random numbers */
@@ -48,7 +47,7 @@ public class BitSequence {
     /** The scheduled operation for changing a bit and shifting downwards */
     private ScheduledFuture<?> future;
 
-    /** The position to draw the sequence at on the screen */
+    /** Horizontal position in surface pixels. */
     final float x;
 
     float y;
@@ -68,7 +67,7 @@ public class BitSequence {
     private static volatile boolean isRandom = true;
 
     public static class Style {
-        /** The default speed at which bits should be changed */
+        /** Milliseconds between character changes at 100% speed. */
         private static final int DEFAULT_CHANGE_BIT_SPEED = 100;
 
         /** The maximum alpha a bit can have */
@@ -117,10 +116,7 @@ public class BitSequence {
         }
     }
 
-    /**
-     * Resets the sequence by repositioning it, resetting its visual characteristics, and
-     * rescheduling the thread
-     */
+    /** Reposition above the surface, choose depth and restart the timer if active. */
     private synchronized void reset() {
         y = Style.initialY;
         setDepth();
@@ -128,7 +124,7 @@ public class BitSequence {
         if (!pause) scheduleThread();
     }
 
-    /** A runnable that changes the bit, moves the sequence down, and reschedules its execution */
+    /** Advance one step and reset once the top baseline passes the surface. */
     private synchronized void tick() {
         if (pause) return;
         changeBit();
@@ -156,11 +152,7 @@ public class BitSequence {
         }
     }
 
-    /**
-     * Configures any BitSequences parameters requiring the application context
-     *
-     * @param context the application context
-     */
+    /** Read the shared style and character set used to build columns. */
     public static synchronized void configure(Context context) {
         Style.initParameters(WallpaperSettings.read(context));
     }
@@ -191,10 +183,7 @@ public class BitSequence {
         pause();
     }
 
-    /**
-     * Unpauses the BitSequence by scheduling BitSequences on the screen to immediately start, and
-     * scheduling BitSequences off the screen to start after some delay
-     */
+    /** Resume a falling column immediately or stagger its entrance near the top. */
     public synchronized void unpause() {
         if (pause) {
             if (y <= Style.initialY + style.textSize || y > height) {
@@ -206,20 +195,12 @@ public class BitSequence {
         }
     }
 
-    /**
-     * Schedules the changeBitRunnable with a random delay less than 6000 milliseconds, cancelling
-     * the previous scheduled future
-     */
+    /** Stagger column starts by a random delay of less than six seconds. */
     private void scheduleThread() {
         scheduleThread(r.nextInt(6000));
     }
 
-    /**
-     * Schedules the changeBitRunnable with the specified delay, cancelling the previous scheduled
-     * future
-     *
-     * @param delay the delay in milliseconds
-     */
+    /** Replace the periodic task. The initial delay is in milliseconds. */
     private void scheduleThread(int delay) {
         if (future != null) future.cancel(false);
         future =
@@ -227,7 +208,7 @@ public class BitSequence {
                         this::tick, delay, Style.changeBitSpeed, TimeUnit.MILLISECONDS);
     }
 
-    /** Shifts the bits back by one and adds a new bit to the end */
+    /** Advance the symbols in random modes. Exact text stays fixed. */
     private synchronized void changeBit() {
         if (isRandom) {
             bits.removeFirst();
@@ -235,33 +216,20 @@ public class BitSequence {
         }
     }
 
-    /**
-     * Gets a new random bit
-     *
-     * @param r the {@link Random} object to use
-     * @return A new random bit as a {@link String}
-     */
+    /** Choose one complete grapheme from the configured character set. */
     private String getRandomBit(Random r) {
         String[] available = symbols;
         return available[r.nextInt(available.length)];
     }
 
-    /**
-     * Gets the width the BitSequence would be on the screen
-     *
-     * @return the width of the BitSequence
-     */
+    /** Measure the digit zero at the configured text size for horizontal spacing. */
     public static float getWidth() {
         Paint paint = new Paint();
         paint.setTextSize(Style.defaultTextSize);
         return paint.measureText("0");
     }
 
-    /**
-     * Draws this BitSequence on the screen
-     *
-     * @param canvas the {@link Canvas} on which to draw the BitSequence
-     */
+    /** Draw from top to bottom, increasing opacity toward the leading glyph. */
     public synchronized void draw(Canvas canvas) {
         Paint paint = style.paint;
         float bitY = y;

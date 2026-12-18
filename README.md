@@ -15,6 +15,8 @@ Robolectric downloads Android runtimes for APIs 24, 26, 33, 35, 36 and 37 on the
 
 GitHub Actions runs the settings smoke test on an Android 15 (API 35) emulator after the debug checks pass. The test opens the character dialog and verifies that it stays open when Android recreates the activity. To run it locally with a connected device or emulator (API 24 or newer), use `./gradlew :app:connectedDebugAndroidTest`.
 
+See [Wallpaper animation checks](docs/animation.md) for expected rendering, lifecycle checks and performance measurements to collect before changing the engine.
+
 ## Verify the debug APK
 
 ```sh
