@@ -17,6 +17,17 @@ GitHub Actions runs the settings smoke test on an Android 15 (API 35) emulator a
 
 See [Wallpaper animation checks](docs/animation.md) for expected rendering, lifecycle checks and performance measurements to collect before changing the engine.
 
+### Gradle deprecation warning
+
+With Gradle 9.9.4 and Android Gradle Plugin 9.5.3, the built-in Kotlin plugin calls
+`Configuration.setVisible(boolean)` during configuration. Gradle's detailed warning
+lists removal in Gradle 11. The project build scripts do not call this method.
+Recheck the trace when upgrading the Android Gradle Plugin.
+
+```sh
+./gradlew :app:assembleDebug --warning-mode all -Dorg.gradle.deprecation.trace=true
+```
+
 ## Verify the debug APK
 
 ```sh
