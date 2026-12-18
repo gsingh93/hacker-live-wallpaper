@@ -539,4 +539,24 @@ public class SettingsActivityTest {
         idle();
         assertEquals("remote", prefs.getString(CharacterMode.EXACT.key, null));
     }
+
+    @Test
+    public void draftSelectionSurvivesSwitchAndRotation() {
+        start();
+        open(CHARACTERS);
+        select(CharacterMode.EXACT);
+        input().setText("before and after");
+        input().setSelection(7, 10);
+        select(CharacterMode.RANDOM);
+        input().setText("xyz");
+        input().setSelection(2);
+        rotate();
+        assertEquals(2, input().getSelectionStart());
+        select(CharacterMode.EXACT);
+        assertEquals(7, input().getSelectionStart());
+        assertEquals(10, input().getSelectionEnd());
+        rotate();
+        assertEquals(7, input().getSelectionStart());
+        assertEquals(10, input().getSelectionEnd());
+    }
 }
