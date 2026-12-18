@@ -19,8 +19,7 @@
     <string name="bit_change_speed">Bit Change Speed</string>
     <string name="text_size">Text Size</string>
     <string name="character_set">Character Set</string>
-    <string name="choose_the_bit_color">Choose the bit color</string>
-    <string name="choose_the_background_color">Choose the background color</string>
+    <string name="selected_color">Selected color %1$s</string>
     <string name="depth_summary">Make some sequences appear to be behind others</string>
     <string name="enable_depth">Enable Depth</string>
 </resources>

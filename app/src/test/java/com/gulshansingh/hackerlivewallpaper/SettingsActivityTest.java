@@ -480,6 +480,31 @@ public class SettingsActivityTest {
     }
 
     @Test
+    public void selectedColorIsReadableInDialogAndSettings() {
+        start();
+        assertEquals("#000000", screen().findPreference(BACKGROUND).getSummary());
+        open(FOREGROUND);
+        TextView hex = dialog().findViewById(R.id.color_hex);
+        assertEquals("#00FF00", hex.getText().toString());
+        prefs.edit().putInt(FOREGROUND, 0xff0abcde).apply();
+        idle();
+        assertEquals("#0ABCDE", hex.getText().toString());
+        assertEquals(
+                context.getString(R.string.selected_color, "#0ABCDE"),
+                hex.getContentDescription());
+        adjustBrightness();
+        String draft = hex.getText().toString();
+        assertNotEquals("#0ABCDE", draft);
+        assertEquals("#0ABCDE", screen().findPreference(FOREGROUND).getSummary());
+        rotate();
+        hex = dialog().findViewById(R.id.color_hex);
+        assertEquals(draft, hex.getText().toString());
+        assertEquals(context.getString(R.string.selected_color, draft), hex.getContentDescription());
+        confirm();
+        assertEquals(draft, screen().findPreference(FOREGROUND).getSummary());
+    }
+
+    @Test
     public void untouchedColorTracksOtherWindowAndReset() {
         start();
         open(FOREGROUND);

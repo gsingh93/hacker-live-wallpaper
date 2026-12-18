@@ -4,6 +4,7 @@ import android.app.Dialog;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.View;
+import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.DialogFragment;
@@ -47,7 +48,7 @@ public class ColorDialogFragment extends DialogFragment
                             edited = true;
                             wheelColor = picker.getPureColor();
                             color = value | 0xff000000;
-                            content.findViewById(R.id.swatch).setBackgroundColor(color);
+                            showPreview();
                         });
         showSelection();
         return new AlertDialog.Builder(requireContext())
@@ -72,8 +73,16 @@ public class ColorDialogFragment extends DialogFragment
                 : settings.background();
     }
 
-    private void showSelection() {
+    private void showPreview() {
         content.findViewById(R.id.swatch).setBackgroundColor(color);
+        TextView value = content.findViewById(R.id.color_hex);
+        String hex = ColorPreference.hex(color);
+        value.setText(hex);
+        value.setContentDescription(getString(R.string.selected_color, hex));
+    }
+
+    private void showSelection() {
+        showPreview();
         ColorPickerView picker = content.findViewById(R.id.wheel);
         // RGB black carries no hue. Restore the wheel independently of the slider.
         picker.setInitialColor(wheelColor);

@@ -48,13 +48,11 @@
     <com.gulshansingh.hackerlivewallpaper.settings.ColorPreference
         android:defaultValue="@color/default_bit_color"
         android:key="bit_color"
-        android:summary="@string/choose_the_bit_color"
         android:title="@string/bit_color_dialog_title" />
 
     <com.gulshansingh.hackerlivewallpaper.settings.ColorPreference
         android:defaultValue="@color/default_background_color"
         android:key="background_color"
-        android:summary="@string/choose_the_background_color"
         android:title="@string/background_color_dialog_title" />
 
     <CheckBoxPreference
