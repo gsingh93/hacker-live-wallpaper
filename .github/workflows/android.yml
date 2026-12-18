@@ -31,12 +31,27 @@ jobs:
         run: |
           sudo chgrp "$(id -gn)" /dev/kvm
           sudo chmod g+rw /dev/kvm
-          echo no | avdmanager create avd --name settings --package "system-images;android-35;google_apis;x86_64"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/android"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          avdmanager create avd --name settings --device pixel \
+            --package "system-images;android-35;google_apis;x86_64" \
+            --path "$ANDROID_AVD_HOME/settings.avd"
+          avdmanager list avd
+          emulator="$ANDROID_HOME/emulator/emulator"
+          "$emulator" -list-avds | grep -Fx settings
           adb start-server
-          "$ANDROID_HOME/emulator/emulator" -avd settings -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader &
+          "$emulator" -avd settings -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader &
           emulator_pid=$!
           trap 'kill "$emulator_pid" 2>/dev/null || true' EXIT
-          timeout 180 adb wait-for-device
-          timeout 240 bash -c 'until [[ $(adb shell getprop sys.boot_completed | tr -d "\r") == 1 ]]; do sleep 2; done'
+          deadline=$((SECONDS + 240))
+          until [[ $(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r') == 1 ]]; do
+            kill -0 "$emulator_pid"
+            if (( SECONDS >= deadline )); then
+              echo "Emulator boot timed out"
+              exit 1
+            fi
+            sleep 2
+          done
           adb shell input keyevent KEYCODE_MENU
           ./gradlew --no-daemon :app:connectedDebugAndroidTest
