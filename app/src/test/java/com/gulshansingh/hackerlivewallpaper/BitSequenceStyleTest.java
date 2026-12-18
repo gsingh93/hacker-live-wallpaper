@@ -48,6 +48,8 @@ public class BitSequenceStyleTest {
     public void legacy() {
         prefs.edit().putString(MODE, "Custom").putString(CharacterMode.RANDOM.key, " ab ").apply();
         assertEquals(" ab ", read().text());
+        assertEquals("Custom", prefs.getString(MODE, null));
+        WallpaperSettings.repair(context);
         assertEquals(CharacterMode.RANDOM.id, prefs.getString(MODE, null));
     }
 
@@ -68,6 +70,8 @@ public class BitSequenceStyleTest {
                 .putInt(MODE, 1)
                 .apply();
         defaults();
+        assertEquals("x", prefs.getString(BITS, null));
+        WallpaperSettings.repair(context);
         assertFalse(prefs.contains(CharacterMode.EXACT.key));
         assertTrue(prefs.getBoolean(DEPTH, false));
         assertEquals(10, prefs.getInt(BITS, 0));
