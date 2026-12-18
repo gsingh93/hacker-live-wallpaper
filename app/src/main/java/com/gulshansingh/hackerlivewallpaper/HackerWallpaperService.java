@@ -9,6 +9,7 @@ import android.view.SurfaceHolder;
 import java.util.ArrayList;
 import java.util.List;
 
+/** Each wallpaper engine draws its own columns on the surface provided by Android. */
 public class HackerWallpaperService extends WallpaperService {
 
     private static boolean reset = false;
@@ -16,6 +17,7 @@ public class HackerWallpaperService extends WallpaperService {
 
     private int r, g, b;
 
+    /** Request a rebuild on the next visible draw of the preview and the live wallpaper. */
     public static void reset() {
         previewReset = true;
         reset = true;
@@ -31,15 +33,15 @@ public class HackerWallpaperService extends WallpaperService {
         private final Handler handler = new Handler();
         private boolean visible = true;
 
-        /** The sequences to draw on the screen */
+        /** Columns for this engine’s current surface. */
         private final List<BitSequence> sequences = new ArrayList<>();
 
         private int width, height;
 
-        /** The main runnable that is given to the Handler to draw the animation */
+        /** Callback posted to the engine thread while the wallpaper is visible. */
         private final Runnable drawRunnable = this::draw;
 
-        /** Draws all of the bit sequences on the screen */
+        /** Apply pending settings, paint the background and draw the columns. */
         private void draw() {
             if (visible) {
                 // We can't have just one reset flag, because then the preview
