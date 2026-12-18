@@ -20,3 +20,21 @@ jobs:
         run: echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
       - run: sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;36.0.0"
       - run: ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug --continue
+
+      - name: Install the API 35 emulator image
+        run: sdkmanager "emulator" "system-images;android-35;google_apis;x86_64"
+      - name: Run the settings smoke test on Android 15
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          sudo chgrp "$(id -gn)" /dev/kvm
+          sudo chmod g+rw /dev/kvm
+          echo no | avdmanager create avd --name settings --package "system-images;android-35;google_apis;x86_64"
+          adb start-server
+          "$ANDROID_HOME/emulator/emulator" -avd settings -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader &
+          emulator_pid=$!
+          trap 'kill "$emulator_pid" 2>/dev/null || true' EXIT
+          timeout 180 adb wait-for-device
+          timeout 240 bash -c 'until [[ $(adb shell getprop sys.boot_completed | tr -d "\r") == 1 ]]; do sleep 2; done'
+          adb shell input keyevent KEYCODE_MENU
+          ./gradlew --no-daemon :app:connectedDebugAndroidTest
