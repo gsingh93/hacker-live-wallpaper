@@ -35,6 +35,10 @@ android {
 }
 
 dependencies {
+    constraints {
+        // Older Lifecycle lint checks reference APIs removed in AGP 9.
+        implementation(libs.lifecycle.runtime.ktx)
+    }
     implementation(libs.preference)
     implementation(libs.appcompat)
     implementation(libs.material)
