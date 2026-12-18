@@ -75,6 +75,23 @@ public final class Graphemes {
         return text.substring(0, fit);
     }
 
+    // Only skip leading blank clusters if a legacy value would otherwise
+    // lose every visible character. Never rewrite the original preference.
+    static String storedText(String text) {
+        String prefix = limit(text, LIMIT);
+        if (text.length() <= LIMIT || visible(prefix)) return prefix;
+        BreakIterator iterator = BreakIterator.getCharacterInstance(Locale.ROOT);
+        iterator.setText(text);
+        int start = 0;
+        for (int end = next(iterator, text);
+                end != BreakIterator.DONE;
+                end = next(iterator, text)) {
+            if (visible(text.substring(start, end))) return limit(text.substring(start), LIMIT);
+            start = end;
+        }
+        return prefix;
+    }
+
     public static boolean visible(String text) {
         for (int i = 0; i < text.length(); ) {
             int cp = text.codePointAt(i);

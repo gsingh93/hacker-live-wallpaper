@@ -578,4 +578,21 @@ public class SettingsActivityTest {
         assertFalse(prefs.contains(CharacterMode.RANDOM.key));
         assertEquals(CharacterMode.BINARY, read(context).mode());
     }
+
+    @Test
+    public void overlongBlankPrefixDoesNotHideLegacyCharacters() {
+        String visible = "👩‍👩‍👧‍👧hello  ";
+        String legacy = " ".repeat(1024) + visible;
+        prefs.edit()
+                .putString(MODE, CharacterMode.EXACT.id)
+                .putString(CharacterMode.EXACT.key, legacy)
+                .apply();
+        start();
+        open(CHARACTERS);
+        assertEquals(visible, input().getText().toString());
+        confirm();
+        assertEquals(CharacterMode.EXACT, read(context).mode());
+        assertEquals(visible, read(context).text());
+        assertEquals(legacy, prefs.getString(CharacterMode.EXACT.key, null));
+    }
 }

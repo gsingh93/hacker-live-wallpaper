@@ -33,8 +33,6 @@ public enum CharacterMode {
     }
 
     public String text(Map<String, ?> values) {
-        return custom() && values.get(key) instanceof String s
-                ? Graphemes.limit(s, Graphemes.LIMIT)
-                : symbols;
+        return custom() && values.get(key) instanceof String s ? Graphemes.storedText(s) : symbols;
     }
 }
