@@ -13,7 +13,8 @@ import androidx.preference.PreferenceManager;
 
 import com.gulshansingh.hackerlivewallpaper.R;
 
-public class CharacterSetPreferenceDialogFragment extends DialogFragment {
+public class CharacterSetPreferenceDialogFragment extends DialogFragment
+        implements SharedPreferences.OnSharedPreferenceChangeListener {
     private CharacterMode original, selected;
     private Bundle initial, drafts;
     private EditText input;
@@ -68,6 +69,7 @@ public class CharacterSetPreferenceDialogFragment extends DialogFragment {
                         if (selected != mode) {
                             selected = mode;
                             switched = true;
+                            refreshUntouchedDraft();
                             bind();
                         }
                     }
@@ -90,7 +92,34 @@ public class CharacterSetPreferenceDialogFragment extends DialogFragment {
     @Override
     public void onStart() {
         super.onStart();
+        prefs.registerOnSharedPreferenceChangeListener(this);
+        if (refreshUntouchedDraft()) bind();
         validate();
+    }
+
+    @Override
+    public void onStop() {
+        prefs.unregisterOnSharedPreferenceChangeListener(this);
+        super.onStop();
+    }
+
+    @Override
+    public void onSharedPreferenceChanged(SharedPreferences preferences, String key) {
+        if (selected.custom() && selected.key.equals(key) && refreshUntouchedDraft()) bind();
+    }
+
+    // Show the latest value when another window edits an untouched draft.
+    // A reset removes the key. Keep the draft available for explicit reselection.
+    private boolean refreshUntouchedDraft() {
+        if (!selected.custom()
+                || !drafts.getString(selected.id).equals(initial.getString(selected.id)))
+            return false;
+        String latest = selected.text(prefs.getAll());
+        if (!Graphemes.visible(latest) || latest.equals(initial.getString(selected.id)))
+            return false;
+        initial.putString(selected.id, latest);
+        drafts.putString(selected.id, latest);
+        return true;
     }
 
     private void validate() {

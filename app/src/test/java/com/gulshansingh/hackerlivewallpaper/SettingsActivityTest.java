@@ -511,4 +511,32 @@ public class SettingsActivityTest {
         confirm();
         assertEquals(restored, read(context).foreground());
     }
+
+    @Test
+    public void newCustomTextIsVisibleBeforeConfirm() {
+        prefs.edit().putString(CharacterMode.EXACT.key, "first").apply();
+        start();
+        open(CHARACTERS);
+        prefs.edit().putString(CharacterMode.EXACT.key, "second").apply();
+        select(CharacterMode.EXACT);
+        assertEquals("second", input().getText().toString());
+        prefs.edit().putString(CharacterMode.EXACT.key, "third").apply();
+        assertEquals("third", input().getText().toString());
+        confirm();
+        assertEquals("third", read(context).text());
+    }
+
+    @Test
+    public void editedDraftSurvivesOtherWindowChanges() {
+        start();
+        open(CHARACTERS);
+        select(CharacterMode.EXACT);
+        input().setText("local");
+        prefs.edit().putString(CharacterMode.EXACT.key, "remote").apply();
+        rotate();
+        assertEquals("local", input().getText().toString());
+        dialog().cancel();
+        idle();
+        assertEquals("remote", prefs.getString(CharacterMode.EXACT.key, null));
+    }
 }
