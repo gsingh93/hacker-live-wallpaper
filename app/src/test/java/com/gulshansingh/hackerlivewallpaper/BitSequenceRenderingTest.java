@@ -1,9 +1,17 @@
 package com.gulshansingh.hackerlivewallpaper;
 
-import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.*;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.CHANGE;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.DEPTH;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FALL;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.MODE;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.SIZE;
 
-import static org.junit.Assert.*;
-import static org.robolectric.util.ReflectionHelpers.*;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
+import static org.robolectric.util.ReflectionHelpers.callInstanceMethod;
+import static org.robolectric.util.ReflectionHelpers.getField;
+import static org.robolectric.util.ReflectionHelpers.getStaticField;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -12,15 +20,18 @@ import android.graphics.Paint;
 
 import androidx.preference.PreferenceManager;
 
-import com.gulshansingh.hackerlivewallpaper.settings.*;
+import com.gulshansingh.hackerlivewallpaper.settings.CharacterMode;
 
-import org.junit.*;
+import org.junit.Before;
+import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = {24, 33, 35})

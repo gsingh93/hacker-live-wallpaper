@@ -1,20 +1,45 @@
 package com.gulshansingh.hackerlivewallpaper;
 
-import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.*;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.BACKGROUND;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.BITS;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.CHANGE;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.CHARACTERS;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.DEPTH;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FALL;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FOREGROUND;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.PICKER;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.SIZE;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.read;
 
 import android.app.WallpaperManager;
-import android.content.*;
+import android.content.ActivityNotFoundException;
+import android.content.ComponentName;
+import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Bundle;
-import android.view.*;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
-import androidx.core.view.*;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.DialogFragment;
-import androidx.preference.*;
+import androidx.preference.CheckBoxPreference;
+import androidx.preference.Preference;
+import androidx.preference.PreferenceFragmentCompat;
+import androidx.preference.PreferenceManager;
+import androidx.preference.SeekBarPreference;
 
-import com.gulshansingh.hackerlivewallpaper.settings.*;
+import com.gulshansingh.hackerlivewallpaper.settings.CharacterMode;
+import com.gulshansingh.hackerlivewallpaper.settings.CharacterSetPreference;
+import com.gulshansingh.hackerlivewallpaper.settings.CharacterSetPreferenceDialogFragment;
+import com.gulshansingh.hackerlivewallpaper.settings.ColorDialogFragment;
+import com.gulshansingh.hackerlivewallpaper.settings.ColorPreference;
+import com.gulshansingh.hackerlivewallpaper.settings.SettingsCoordinator;
+import com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings;
 
 public class SettingsActivity extends AppCompatActivity {
     private SettingsCoordinator coordinator;
