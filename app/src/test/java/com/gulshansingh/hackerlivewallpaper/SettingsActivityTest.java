@@ -453,4 +453,42 @@ public class SettingsActivityTest {
                 context.getDrawable(R.drawable.wallpaper_thumbnail)
                         instanceof android.graphics.drawable.VectorDrawable);
     }
+
+    @Test
+    public void upgradeFrom182PreservesSettings() {
+        // Deliberately use the literal keys and types shipped in 1.8.2.
+        prefs.edit()
+                .putString("character_set_name", "Custom (exact text)")
+                .putString("custom_character_string", " old text ")
+                .putString("custom_character_set", "XYZ")
+                .putInt("num_bits", 14)
+                .putInt("text_size", 48)
+                .putInt("falling_speed", 75)
+                .putInt("change_bit_speed", 120)
+                .putInt("bit_color", 0xff123456)
+                .putInt("background_color", 0xff654321)
+                .putBoolean("enable_depth", false)
+                .apply();
+        var before = prefs.getAll();
+        start();
+        assertEquals(
+                new WallpaperSettings(
+                        CharacterMode.EXACT,
+                        " old text ",
+                        14,
+                        48,
+                        75,
+                        120,
+                        0xff123456,
+                        0xff654321,
+                        false),
+                read(context));
+        assertFalse(screen().findPreference(BITS).isEnabled());
+        open(CHARACTERS);
+        select(CharacterMode.RANDOM);
+        assertEquals("XYZ", input().getText().toString());
+        dialog().cancel();
+        idle();
+        assertEquals(before, prefs.getAll());
+    }
 }
