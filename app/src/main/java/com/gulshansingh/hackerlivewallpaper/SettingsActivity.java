@@ -17,8 +17,7 @@ import androidx.preference.*;
 import com.gulshansingh.hackerlivewallpaper.settings.*;
 
 public class SettingsActivity extends AppCompatActivity {
-    // Both launcher and wallpaper preview can host a settings window.
-    private static WallpaperSettings applied;
+    private SettingsCoordinator coordinator;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -36,7 +35,7 @@ public class SettingsActivity extends AppCompatActivity {
                     return window;
                 });
         setSupportActionBar(findViewById(R.id.toolbar));
-        if (applied == null) applied = read(this);
+        coordinator = ((WallpaperApplication) getApplication()).settingsCoordinator();
         if (state == null)
             getSupportFragmentManager()
                     .beginTransaction()
@@ -45,12 +44,12 @@ public class SettingsActivity extends AppCompatActivity {
     }
 
     private void applyChanges() {
-        WallpaperSettings current = read(this);
-        if (!current.equals(applied)) {
-            BitSequence.configure(this);
-            HackerWallpaperService.reset();
-            applied = current;
-        }
+        coordinator.applyIfChanged(read(this), this::restartWallpaper);
+    }
+
+    void restartWallpaper() {
+        BitSequence.configure(this);
+        HackerWallpaperService.reset();
     }
 
     @Override
