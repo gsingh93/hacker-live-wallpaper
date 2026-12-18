@@ -14,15 +14,40 @@ public final class Graphemes {
     public static final int LIMIT = 1024;
     private static final char JOINER = '\u200d';
 
-    // Older Android ICU releases can put boundaries inside joined emoji.
+    // Older ICU can split emoji before a skin tone or after a ZWJ. Never join ordinary text
+    // across an ICU boundary (for example, Latin letters separated by a ZWJ).
     private static int next(BreakIterator iterator, String text) {
-        int end;
-        do {
+        int end = iterator.next();
+        while (end > 0 && end < text.length()) {
+            int next = text.codePointAt(end);
+            boolean modifier = isSkinTone(next) && pictograph(text.codePointBefore(end));
+            boolean joined =
+                    text.charAt(end - 1) == JOINER
+                            && pictograph(next)
+                            && followsPictograph(text, end - 1);
+            if (!modifier && !joined) break;
             end = iterator.next();
-        } while (end > 0
-                && end < text.length()
-                && (text.charAt(end - 1) == JOINER || text.charAt(end) == JOINER));
+        }
         return end;
+    }
+
+    private static boolean followsPictograph(String text, int offset) {
+        while (offset > 0) {
+            int cp = text.codePointBefore(offset);
+            if (cp != 0xfe0f && !isSkinTone(cp)) return pictograph(cp);
+            offset -= Character.charCount(cp);
+        }
+        return false;
+    }
+
+    private static boolean isSkinTone(int cp) {
+        return cp >= 0x1f3fb && cp <= 0x1f3ff;
+    }
+
+    private static boolean pictograph(int cp) {
+        // Older ICU versions lack Extended_Pictographic. Cover the emoji
+        // blocks used by joined sequences without including ASCII keycaps.
+        return (cp >= 0x1f300 && cp <= 0x1faff) || (cp >= 0x2600 && cp <= 0x27bf);
     }
 
     public static String[] split(String text) {
