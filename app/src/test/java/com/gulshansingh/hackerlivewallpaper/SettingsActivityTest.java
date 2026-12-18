@@ -34,6 +34,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.TextView;
 
@@ -456,6 +457,26 @@ public class SettingsActivityTest {
             e.recycle();
         }
         idle();
+    }
+
+    @Test
+    @Config(qualifiers = "w480dp-h240dp-land")
+    public void compactColorDialogScrollsToSwatchAndKeepsButtonsVisible() {
+        start();
+        open(FOREGROUND);
+        ScrollView scroll = dialog().findViewById(R.id.color_scroll);
+        View swatch = dialog().findViewById(R.id.swatch);
+        assertTrue(scroll.getHeight() > 0);
+        assertTrue(scroll.canScrollVertically(1));
+        scroll.scrollTo(0, scroll.getChildAt(0).getHeight());
+        assertTrue(scroll.getScrollY() > 0);
+        assertTrue(swatch.getGlobalVisibleRect(new android.graphics.Rect()));
+        assertTrue(ok().getGlobalVisibleRect(new android.graphics.Rect()));
+        adjustBrightness();
+        int draft = swatch();
+        assertNotEquals(0xff00ff00, draft);
+        confirm();
+        assertEquals(draft, read(context).foreground());
     }
 
     @Test
