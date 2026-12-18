@@ -107,7 +107,7 @@ public class SettingsActivity extends AppCompatActivity {
         @Override
         public void onCreatePreferences(Bundle state, String rootKey) {
             prefs = PreferenceManager.getDefaultSharedPreferences(requireContext());
-            read(requireContext());
+            WallpaperSettings.repair(requireContext());
             setPreferencesFromResource(R.xml.prefs, rootKey);
             findPreference("set_as_wallpaper")
                     .setOnPreferenceClickListener(

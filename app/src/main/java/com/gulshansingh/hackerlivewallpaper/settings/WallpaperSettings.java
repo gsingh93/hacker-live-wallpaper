@@ -32,82 +32,96 @@ public record WallpaperSettings(
     public static void reset(Context context) {
         SharedPreferences.Editor editor =
                 PreferenceManager.getDefaultSharedPreferences(context).edit();
-        for (String key :
-                new String[] {MODE, BITS, SIZE, FALL, CHANGE, FOREGROUND, BACKGROUND, DEPTH})
-            editor.remove(key);
+        decode(context, java.util.Collections.emptyMap()).writeTo(editor);
         for (CharacterMode mode : CharacterMode.values())
             if (mode.custom()) editor.remove(mode.key);
         editor.apply();
     }
 
+    /** Read a validated snapshot without modifying storage or notifying listeners. */
     public static WallpaperSettings read(Context context) {
+        return decode(context, PreferenceManager.getDefaultSharedPreferences(context).getAll());
+    }
+
+    /** Normalize legacy values before AndroidX reads typed preferences. */
+    public static void repair(Context context) {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        Reader reader = new Reader(context.getResources(), prefs.getAll(), prefs.edit());
-        CharacterMode mode = CharacterMode.parse(reader.values.get(MODE));
-        for (CharacterMode option : CharacterMode.values()) {
-            if (option.custom()
-                    && reader.values.containsKey(option.key)
-                    && !(reader.values.get(option.key) instanceof String))
-                reader.edit.remove(option.key);
+        Map<String, ?> values = prefs.getAll();
+        WallpaperSettings settings = decode(context, values);
+        SharedPreferences.Editor editor = null;
+        for (CharacterMode mode : CharacterMode.values()) {
+            if (mode.custom()
+                    && values.containsKey(mode.key)
+                    && !(values.get(mode.key) instanceof String)) {
+                if (editor == null) editor = prefs.edit();
+                editor.remove(mode.key);
+            }
         }
+        if (!settings.mode.id.equals(values.get(MODE))
+                || !Boolean.valueOf(settings.depth).equals(values.get(DEPTH))
+                || !Integer.valueOf(settings.numBits).equals(values.get(BITS))
+                || !Integer.valueOf(settings.textSize).equals(values.get(SIZE))
+                || !Integer.valueOf(settings.fallingSpeed).equals(values.get(FALL))
+                || !Integer.valueOf(settings.changeBitSpeed).equals(values.get(CHANGE))
+                || !Integer.valueOf(settings.foreground).equals(values.get(FOREGROUND))
+                || !Integer.valueOf(settings.background).equals(values.get(BACKGROUND))) {
+            if (editor == null) editor = prefs.edit();
+            settings.writeTo(editor);
+        }
+        if (editor != null) editor.apply();
+    }
+
+    private void writeTo(SharedPreferences.Editor editor) {
+        editor.putString(MODE, mode.id)
+                .putInt(BITS, numBits)
+                .putInt(SIZE, textSize)
+                .putInt(FALL, fallingSpeed)
+                .putInt(CHANGE, changeBitSpeed)
+                .putInt(FOREGROUND, foreground)
+                .putInt(BACKGROUND, background)
+                .putBoolean(DEPTH, depth);
+    }
+
+    private static WallpaperSettings decode(Context context, Map<String, ?> values) {
+        Reader reader = new Reader(context.getResources(), values);
+        CharacterMode mode = CharacterMode.parse(values.get(MODE));
         String text = mode.text(reader.values);
         if (!Graphemes.visible(text)) {
             mode = CharacterMode.BINARY;
             text = mode.text(reader.values);
         }
-        if (!mode.id.equals(reader.values.get(MODE))) reader.edit.putString(MODE, mode.id);
-        boolean depth = !(reader.values.get(DEPTH) instanceof Boolean enabled) || enabled;
-        if (!Boolean.valueOf(depth).equals(reader.values.get(DEPTH)))
-            reader.edit.putBoolean(DEPTH, depth);
 
-        WallpaperSettings settings =
-                new WallpaperSettings(
-                        mode,
-                        text,
-                        reader.range(
-                                BITS,
-                                R.integer.default_num_bits,
-                                R.integer.min_bits,
-                                R.integer.max_bits),
-                        reader.range(
-                                SIZE,
-                                R.integer.default_text_size,
-                                R.integer.min_size,
-                                R.integer.max_size),
-                        reader.range(
-                                FALL,
-                                R.integer.default_falling_speed,
-                                R.integer.min_speed,
-                                R.integer.max_speed),
-                        reader.range(
-                                CHANGE,
-                                R.integer.default_change_bit_speed,
-                                R.integer.min_speed,
-                                R.integer.max_speed),
-                        reader.color(FOREGROUND, context.getColor(R.color.default_bit_color)),
-                        reader.color(
-                                BACKGROUND, context.getColor(R.color.default_background_color)),
-                        depth);
-        reader.edit.apply();
-        return settings;
+        boolean depth = !(reader.values.get(DEPTH) instanceof Boolean enabled) || enabled;
+        return new WallpaperSettings(
+                mode,
+                text,
+                reader.range(
+                        BITS, R.integer.default_num_bits, R.integer.min_bits, R.integer.max_bits),
+                reader.range(
+                        SIZE, R.integer.default_text_size, R.integer.min_size, R.integer.max_size),
+                reader.range(
+                        FALL,
+                        R.integer.default_falling_speed,
+                        R.integer.min_speed,
+                        R.integer.max_speed),
+                reader.range(
+                        CHANGE,
+                        R.integer.default_change_bit_speed,
+                        R.integer.min_speed,
+                        R.integer.max_speed),
+                reader.color(FOREGROUND, context.getColor(R.color.default_bit_color)),
+                reader.color(BACKGROUND, context.getColor(R.color.default_background_color)),
+                depth);
     }
 
-    private record Reader(
-            Resources resources, Map<String, ?> values, SharedPreferences.Editor edit) {
+    private record Reader(Resources resources, Map<String, ?> values) {
         int range(String key, int fallback, int min, int max) {
             int raw = values.get(key) instanceof Integer n ? n : resources.getInteger(fallback);
-            return repair(
-                    key,
-                    Math.max(resources.getInteger(min), Math.min(resources.getInteger(max), raw)));
+            return Math.max(resources.getInteger(min), Math.min(resources.getInteger(max), raw));
         }
 
         int color(String key, int fallback) {
-            return repair(key, 0xff000000 | (values.get(key) instanceof Integer n ? n : fallback));
-        }
-
-        int repair(String key, int value) {
-            if (!Integer.valueOf(value).equals(values.get(key))) edit.putInt(key, value);
-            return value;
+            return 0xff000000 | (values.get(key) instanceof Integer n ? n : fallback);
         }
     }
 }
