@@ -51,7 +51,6 @@ public class SettingsActivityTest {
     }
 
     private ActivityController<SettingsActivity> controller;
-    private static final String CHARACTERS = "character_set_prefs";
 
     public static class RecordingActivity extends SettingsActivity {
         int restarts;
@@ -355,7 +354,7 @@ public class SettingsActivityTest {
     @Test
     public void directPicker() {
         start();
-        screen().findPreference("set_as_wallpaper").performClick();
+        screen().findPreference(PICKER).performClick();
         Intent intent = shadowOf(controller.get()).getNextStartedActivity();
         assertEquals(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER, intent.getAction());
         assertEquals(
@@ -616,5 +615,16 @@ public class SettingsActivityTest {
         assertEquals(CharacterMode.EXACT, read(context).mode());
         assertEquals(visible, read(context).text());
         assertEquals(legacy, prefs.getString(CharacterMode.EXACT.key, null));
+    }
+
+    @Test
+    public void preferenceXmlUsesStableKeys() {
+        start();
+        for (String key :
+                new String[] {
+                    PICKER, BITS, SIZE, FALL, CHANGE, CHARACTERS, FOREGROUND, BACKGROUND, DEPTH
+                }) {
+            assertNotNull(key, screen().findPreference(key));
+        }
     }
 }

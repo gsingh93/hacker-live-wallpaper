@@ -20,6 +20,8 @@ public record WallpaperSettings(
         int foreground,
         int background,
         boolean depth) {
+    public static final String CHARACTERS = "character_set_prefs";
+    public static final String PICKER = "set_as_wallpaper";
     public static final String MODE = "character_set_name";
     public static final String FOREGROUND = "bit_color";
     public static final String BACKGROUND = "background_color";
