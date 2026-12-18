@@ -1,6 +1,7 @@
 package com.gulshansingh.hackerlivewallpaper.settings;
 
 import android.app.Dialog;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.View;
 
@@ -12,7 +13,11 @@ import com.gulshansingh.hackerlivewallpaper.R;
 import com.skydoves.colorpickerview.ColorPickerView;
 import com.skydoves.colorpickerview.listeners.ColorListener;
 
-public class ColorDialogFragment extends DialogFragment {
+public class ColorDialogFragment extends DialogFragment
+        implements SharedPreferences.OnSharedPreferenceChangeListener {
+    private SharedPreferences prefs;
+    private String key;
+    private View content;
     private int color;
     private boolean edited;
     private int wheelColor;
@@ -27,20 +32,14 @@ public class ColorDialogFragment extends DialogFragment {
 
     @Override
     public Dialog onCreateDialog(Bundle state) {
-        String key = requireArguments().getString("key");
-        boolean foreground = WallpaperSettings.FOREGROUND.equals(key);
-        WallpaperSettings settings = WallpaperSettings.read(requireContext());
-        color =
-                state == null
-                        ? (foreground ? settings.foreground() : settings.background())
-                        : state.getInt("color");
+        key = requireArguments().getString("key");
+        prefs = PreferenceManager.getDefaultSharedPreferences(requireContext());
         edited = state != null && state.getBoolean("edited");
-        wheelColor = state == null ? color : state.getInt("wheelColor", color);
-        View view = View.inflate(requireContext(), R.layout.color_dialog, null);
-        View swatch = view.findViewById(R.id.swatch);
-        swatch.setBackgroundColor(color);
-        ColorPickerView picker = view.findViewById(R.id.wheel);
-        picker.attachBrightnessSlider(view.findViewById(R.id.brightness));
+        color = edited ? state.getInt("color") : savedColor();
+        wheelColor = edited ? state.getInt("wheelColor") : color;
+        content = View.inflate(requireContext(), R.layout.color_dialog, null);
+        ColorPickerView picker = content.findViewById(R.id.wheel);
+        picker.attachBrightnessSlider(content.findViewById(R.id.brightness));
         picker.setColorListener(
                 (ColorListener)
                         (value, fromUser) -> {
@@ -48,8 +47,34 @@ public class ColorDialogFragment extends DialogFragment {
                             edited = true;
                             wheelColor = picker.getPureColor();
                             color = value | 0xff000000;
-                            swatch.setBackgroundColor(color);
+                            content.findViewById(R.id.swatch).setBackgroundColor(color);
                         });
+        showSelection();
+        return new AlertDialog.Builder(requireContext())
+                .setTitle(
+                        WallpaperSettings.FOREGROUND.equals(key)
+                                ? R.string.bit_color_dialog_title
+                                : R.string.background_color_dialog_title)
+                .setView(content)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(
+                        android.R.string.ok,
+                        (dialog, which) -> {
+                            if (edited) prefs.edit().putInt(key, color).apply();
+                        })
+                .create();
+    }
+
+    private int savedColor() {
+        WallpaperSettings settings = WallpaperSettings.read(requireContext());
+        return WallpaperSettings.FOREGROUND.equals(key)
+                ? settings.foreground()
+                : settings.background();
+    }
+
+    private void showSelection() {
+        content.findViewById(R.id.swatch).setBackgroundColor(color);
+        ColorPickerView picker = content.findViewById(R.id.wheel);
         // RGB black carries no hue. Restore the wheel independently of the slider.
         picker.setInitialColor(wheelColor);
         if (wheelColor != color) {
@@ -61,23 +86,38 @@ public class ColorDialogFragment extends DialogFragment {
                         picker.fireColorListener(color, false);
                     });
         }
-        return new AlertDialog.Builder(requireContext())
-                .setTitle(
-                        foreground
-                                ? R.string.bit_color_dialog_title
-                                : R.string.background_color_dialog_title)
-                .setView(view)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(
-                        android.R.string.ok,
-                        (dialog, which) -> {
-                            if (edited)
-                                PreferenceManager.getDefaultSharedPreferences(requireContext())
-                                        .edit()
-                                        .putInt(key, color)
-                                        .apply();
-                        })
-                .create();
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        prefs.registerOnSharedPreferenceChangeListener(this);
+        refreshUntouchedColor();
+    }
+
+    @Override
+    public void onStop() {
+        prefs.unregisterOnSharedPreferenceChangeListener(this);
+        super.onStop();
+    }
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        content = null;
+    }
+
+    @Override
+    public void onSharedPreferenceChanged(SharedPreferences preferences, String changedKey) {
+        if (changedKey == null || key.equals(changedKey)) refreshUntouchedColor();
+    }
+
+    private void refreshUntouchedColor() {
+        if (edited) return;
+        int latest = savedColor();
+        if (color == latest) return;
+        wheelColor = color = latest;
+        showSelection();
     }
 
     @Override
