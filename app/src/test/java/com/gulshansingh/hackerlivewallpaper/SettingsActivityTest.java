@@ -385,6 +385,10 @@ public class SettingsActivityTest {
     }
 
     private void adjustBrightness() {
+        adjustBrightness(0.4f);
+    }
+
+    private void adjustBrightness(float fraction) {
         View slider = dialog().findViewById(R.id.brightness);
         assertTrue(slider.getWidth() > 0);
         for (int action :
@@ -393,7 +397,7 @@ public class SettingsActivityTest {
                 }) {
             MotionEvent e =
                     MotionEvent.obtain(
-                            0, 1, action, slider.getWidth() * 0.4f, slider.getHeight() / 2f, 0);
+                            0, 1, action, slider.getWidth() * fraction, slider.getHeight() / 2f, 0);
             slider.dispatchTouchEvent(e);
             e.recycle();
         }
@@ -490,5 +494,21 @@ public class SettingsActivityTest {
         dialog().cancel();
         idle();
         assertEquals(before, prefs.getAll());
+    }
+
+    @Test
+    public void zeroBrightnessPreservesHueOnRotation() {
+        start();
+        open(FOREGROUND);
+        adjustBrightness(0);
+        assertEquals(0xff000000, swatch());
+        rotate();
+        assertEquals(0xff000000, swatch());
+        adjustBrightness(.75f);
+        int restored = swatch();
+        assertTrue((restored & 0xff00) > 0);
+        assertEquals(0, restored & 0xff00ff);
+        confirm();
+        assertEquals(restored, read(context).foreground());
     }
 }
