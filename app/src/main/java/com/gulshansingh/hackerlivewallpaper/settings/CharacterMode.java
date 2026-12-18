@@ -1,5 +1,7 @@
 package com.gulshansingh.hackerlivewallpaper.settings;
 
+import androidx.annotation.StringRes;
+
 import com.gulshansingh.hackerlivewallpaper.R;
 
 import java.util.Map;
@@ -20,6 +22,23 @@ public enum CharacterMode {
         this.label = label;
         this.key = key;
         this.symbols = symbols;
+    }
+
+    @StringRes
+    public int countTitle() {
+        return this == BINARY ? R.string.number_of_bits : R.string.number_of_characters;
+    }
+
+    @StringRes
+    public int changeSpeedTitle() {
+        return this == BINARY ? R.string.bit_change_speed : R.string.character_change_speed;
+    }
+
+    @StringRes
+    public int foregroundTitle() {
+        return this == BINARY
+                ? R.string.bit_color_dialog_title
+                : R.string.character_color_dialog_title;
     }
 
     public boolean custom() {

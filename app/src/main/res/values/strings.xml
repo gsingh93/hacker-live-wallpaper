@@ -4,6 +4,7 @@
     <string name="hacker_wp_desc">Sequences of randomly generated bits streaming down the screen to make any hacker feel at home.</string>
     <string name="menu_reset_to_defaults">Reset to Defaults</string>
     <string name="bit_color_dialog_title">Bit Color</string>
+    <string name="character_color_dialog_title">Character Color</string>
     <string name="background_color_dialog_title">Background Color</string>
     <string name="binary">Binary</string>
     <string name="matrix">Matrix</string>
@@ -15,8 +16,10 @@
     <string name="brightness">Brightness</string>
     <string name="set_as_wallpaper">Set as wallpaper</string>
     <string name="number_of_bits">Number of Bits</string>
+    <string name="number_of_characters">Number of Characters</string>
     <string name="falling_speed">Falling Speed</string>
     <string name="bit_change_speed">Bit Change Speed</string>
+    <string name="character_change_speed">Character Change Speed</string>
     <string name="text_size">Text Size</string>
     <string name="character_set">Character Set</string>
     <string name="selected_color">Selected color %1$s</string>

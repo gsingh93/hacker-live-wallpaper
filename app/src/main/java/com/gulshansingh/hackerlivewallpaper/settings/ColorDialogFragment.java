@@ -36,7 +36,8 @@ public class ColorDialogFragment extends DialogFragment
         key = requireArguments().getString("key");
         prefs = PreferenceManager.getDefaultSharedPreferences(requireContext());
         edited = state != null && state.getBoolean("edited");
-        color = edited ? state.getInt("color") : savedColor();
+        WallpaperSettings settings = WallpaperSettings.read(requireContext());
+        color = edited ? state.getInt("color") : savedColor(settings);
         wheelColor = edited ? state.getInt("wheelColor") : color;
         content = View.inflate(requireContext(), R.layout.color_dialog, null);
         ColorPickerView picker = content.findViewById(R.id.wheel);
@@ -54,7 +55,7 @@ public class ColorDialogFragment extends DialogFragment
         return new AlertDialog.Builder(requireContext())
                 .setTitle(
                         WallpaperSettings.FOREGROUND.equals(key)
-                                ? R.string.bit_color_dialog_title
+                                ? settings.mode().foregroundTitle()
                                 : R.string.background_color_dialog_title)
                 .setView(content)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -66,8 +67,7 @@ public class ColorDialogFragment extends DialogFragment
                 .create();
     }
 
-    private int savedColor() {
-        WallpaperSettings settings = WallpaperSettings.read(requireContext());
+    private int savedColor(WallpaperSettings settings) {
         return WallpaperSettings.FOREGROUND.equals(key)
                 ? settings.foreground()
                 : settings.background();
@@ -101,7 +101,7 @@ public class ColorDialogFragment extends DialogFragment
     public void onStart() {
         super.onStart();
         prefs.registerOnSharedPreferenceChangeListener(this);
-        refreshUntouchedColor();
+        refresh();
     }
 
     @Override
@@ -118,12 +118,17 @@ public class ColorDialogFragment extends DialogFragment
 
     @Override
     public void onSharedPreferenceChanged(SharedPreferences preferences, String changedKey) {
-        if (changedKey == null || key.equals(changedKey)) refreshUntouchedColor();
+        if (changedKey == null
+                || key.equals(changedKey)
+                || WallpaperSettings.MODE.equals(changedKey)) refresh();
     }
 
-    private void refreshUntouchedColor() {
+    private void refresh() {
+        WallpaperSettings settings = WallpaperSettings.read(requireContext());
+        if (WallpaperSettings.FOREGROUND.equals(key))
+            requireDialog().setTitle(settings.mode().foregroundTitle());
         if (edited) return;
-        int latest = savedColor();
+        int latest = savedColor(settings);
         if (color == latest) return;
         wheelColor = color = latest;
         showSelection();
