@@ -183,6 +183,76 @@ public class SettingsActivityTest {
         assertEquals(0xff000000, prefs.getInt(BACKGROUND, 0));
     }
 
+    private void assertModeLabels(CharacterMode mode) {
+        assertEquals(mode, read(context).mode());
+        boolean binary = mode == CharacterMode.BINARY;
+        assertEquals(
+                context.getString(binary ? R.string.number_of_bits : R.string.number_of_characters),
+                screen().findPreference(BITS).getTitle());
+        assertEquals(
+                context.getString(
+                        binary ? R.string.bit_change_speed : R.string.character_change_speed),
+                screen().findPreference(CHANGE).getTitle());
+        assertEquals(
+                context.getString(
+                        binary
+                                ? R.string.bit_color_dialog_title
+                                : R.string.character_color_dialog_title),
+                screen().findPreference(FOREGROUND).getTitle());
+        assertEquals(mode != CharacterMode.EXACT, screen().findPreference(BITS).isEnabled());
+        assertTrue(screen().findPreference(CHANGE).isEnabled());
+    }
+
+    @Test
+    public void modeLabelsFollowConfirmedSelectionAndReset() {
+        start();
+        assertModeLabels(CharacterMode.BINARY);
+        for (CharacterMode mode :
+                new CharacterMode[] {
+                    CharacterMode.MATRIX, CharacterMode.RANDOM, CharacterMode.EXACT
+                }) {
+            open(CHARACTERS);
+            select(mode);
+            if (mode.custom()) input().setText("ABC");
+            confirm();
+            assertModeLabels(mode);
+        }
+        screen().<SeekBarPreference>findPreference(CHANGE).setValue(155);
+        rotate();
+        assertModeLabels(CharacterMode.EXACT);
+        assertEquals(155, read(context).changeBitSpeed());
+        open(CHARACTERS);
+        select(CharacterMode.BINARY);
+        dialog().cancel();
+        idle();
+        assertModeLabels(CharacterMode.EXACT);
+        reset(controller.get());
+        assertModeLabels(CharacterMode.BINARY);
+    }
+
+    @Test
+    public void colorDialogTitleTracksModeWithoutLosingDraft() {
+        start();
+        open(FOREGROUND);
+        int titleId = androidx.appcompat.R.id.alertTitle;
+        TextView title = dialog().findViewById(titleId);
+        assertEquals(context.getString(R.string.bit_color_dialog_title), title.getText());
+        adjustBrightness();
+        int draft = swatch();
+        prefs.edit().putString(MODE, CharacterMode.MATRIX.id).apply();
+        idle();
+        assertEquals(context.getString(R.string.character_color_dialog_title), title.getText());
+        assertEquals(draft, swatch());
+        rotate();
+        title = dialog().findViewById(titleId);
+        assertEquals(context.getString(R.string.character_color_dialog_title), title.getText());
+        assertEquals(draft, swatch());
+        confirm();
+        open(BACKGROUND);
+        title = dialog().findViewById(titleId);
+        assertEquals(context.getString(R.string.background_color_dialog_title), title.getText());
+    }
+
     @Test
     public void independentDraftsRotate() {
         start();

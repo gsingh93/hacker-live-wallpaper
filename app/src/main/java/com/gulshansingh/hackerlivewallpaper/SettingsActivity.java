@@ -161,15 +161,22 @@ public class SettingsActivity extends AppCompatActivity {
 
         void refresh() {
             WallpaperSettings settings = read(requireContext());
+            CharacterMode mode = settings.mode();
             SeekBarPreference bits = findPreference(BITS);
-            bits.setEnabled(settings.mode() != CharacterMode.EXACT);
+            bits.setTitle(mode.countTitle());
+            bits.setEnabled(mode != CharacterMode.EXACT);
             bits.setValue(settings.numBits());
             this.<SeekBarPreference>findPreference(SIZE).setValue(settings.textSize());
             this.<SeekBarPreference>findPreference(FALL).setValue(settings.fallingSpeed());
-            this.<SeekBarPreference>findPreference(CHANGE).setValue(settings.changeBitSpeed());
+            // Exact text still moves on the character-change timer.
+            SeekBarPreference change = findPreference(CHANGE);
+            change.setTitle(mode.changeSpeedTitle());
+            change.setValue(settings.changeBitSpeed());
             this.<CheckBoxPreference>findPreference(DEPTH).setChecked(settings.depth());
-            this.<CharacterSetPreference>findPreference(CHARACTERS).showMode(settings.mode());
-            this.<ColorPreference>findPreference(FOREGROUND).showColor(settings.foreground());
+            this.<CharacterSetPreference>findPreference(CHARACTERS).showMode(mode);
+            ColorPreference foreground = findPreference(FOREGROUND);
+            foreground.setTitle(mode.foregroundTitle());
+            foreground.showColor(settings.foreground());
             this.<ColorPreference>findPreference(BACKGROUND).showColor(settings.background());
         }
 
