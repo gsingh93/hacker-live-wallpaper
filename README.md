@@ -4,7 +4,7 @@ Falling columns of binary digits, katakana or custom text for Android 7.0 and ne
 
 ## Build and test
 
-Use JDK 21 with Android SDK Platform 35 and Build Tools 36.0.0. Set `JAVA_HOME` and `ANDROID_HOME` to your local installations. The wrapper pins Gradle 9.6.0. Java sources target Java 17.
+Use JDK 21 with Android SDK Platform 35 and Build Tools 36.0.0. Set `JAVA_HOME` and `ANDROID_HOME` to your local installations. The wrapper pins Gradle 9.9.4. Java sources target Java 17.
 
 ```sh
 sdkmanager "platform-tools" "platforms;android-35" "build-tools;36.0.0"
