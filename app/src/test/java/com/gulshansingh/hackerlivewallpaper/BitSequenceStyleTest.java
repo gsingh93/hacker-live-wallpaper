@@ -131,4 +131,13 @@ public class BitSequenceStyleTest {
         buffer.delete(1023, 1024);
         assertEquals(1023, buffer.length());
     }
+
+    @Test
+    public void joinerDoesNotMergeOrdinaryText() {
+        assertArrayEquals(new String[] {"A\u200d", "B"}, Graphemes.split("A\u200dB"));
+        assertArrayEquals(new String[] {"A\u200d", "👩"}, Graphemes.split("A\u200d👩"));
+        assertEquals("A\u200d", Graphemes.limit("A\u200dB", 2));
+        assertArrayEquals(
+                new String[] {"👩🏽‍💻", "👩‍👩‍👧‍👧"}, Graphemes.split("👩🏽‍💻👩‍👩‍👧‍👧"));
+    }
 }
