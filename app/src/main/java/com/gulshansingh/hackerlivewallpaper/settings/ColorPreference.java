@@ -8,6 +8,8 @@ import androidx.preference.PreferenceViewHolder;
 
 import com.gulshansingh.hackerlivewallpaper.R;
 
+import java.util.Locale;
+
 public class ColorPreference extends DialogPreference {
     private int color;
 
@@ -16,10 +18,14 @@ public class ColorPreference extends DialogPreference {
         setWidgetLayoutResource(R.layout.color_swatch);
     }
 
+    static String hex(int color) {
+        return String.format(Locale.ROOT, "#%06X", color & 0x00ffffff);
+    }
+
     public void showColor(int value) {
         if (value != color) {
             color = value;
-            notifyChanged();
+            setSummary(hex(value));
         }
     }
 
