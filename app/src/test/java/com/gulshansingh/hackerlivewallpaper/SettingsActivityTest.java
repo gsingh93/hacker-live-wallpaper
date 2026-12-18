@@ -1,30 +1,58 @@
 package com.gulshansingh.hackerlivewallpaper;
 
-import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.*;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.BACKGROUND;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.BITS;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.CHANGE;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.CHARACTERS;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.DEPTH;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FALL;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FOREGROUND;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.MODE;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.PICKER;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.SIZE;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.read;
 
-import static org.junit.Assert.*;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Dialog;
 import android.app.WallpaperManager;
-import android.content.*;
+import android.content.ActivityNotFoundException;
+import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Looper;
-import android.view.*;
-import android.widget.*;
+import android.view.LayoutInflater;
+import android.view.MotionEvent;
+import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.Spinner;
+import android.widget.TextView;
 
 import androidx.core.graphics.Insets;
-import androidx.core.view.*;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.DialogFragment;
-import androidx.preference.*;
+import androidx.preference.CheckBoxPreference;
 import androidx.preference.PreferenceManager;
+import androidx.preference.PreferenceViewHolder;
+import androidx.preference.SeekBarPreference;
 
-import com.gulshansingh.hackerlivewallpaper.settings.*;
+import com.gulshansingh.hackerlivewallpaper.settings.CharacterMode;
+import com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings;
 import com.skydoves.colorpickerview.ColorPickerView;
 
-import org.junit.*;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
@@ -34,7 +62,9 @@ import org.robolectric.annotation.Config;
 import org.robolectric.fakes.RoboMenuItem;
 import org.robolectric.shadows.ShadowToast;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = {24, 33, 35})

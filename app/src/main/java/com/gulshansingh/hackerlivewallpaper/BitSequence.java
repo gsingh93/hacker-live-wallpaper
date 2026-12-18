@@ -6,7 +6,9 @@ import android.graphics.BlurMaskFilter.Blur;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 
-import com.gulshansingh.hackerlivewallpaper.settings.*;
+import com.gulshansingh.hackerlivewallpaper.settings.CharacterMode;
+import com.gulshansingh.hackerlivewallpaper.settings.Graphemes;
+import com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings;
 
 import java.util.ArrayDeque;
 import java.util.Random;

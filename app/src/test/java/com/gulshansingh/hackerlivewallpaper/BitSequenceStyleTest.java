@@ -1,8 +1,19 @@
 package com.gulshansingh.hackerlivewallpaper;
 
-import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.*;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.BACKGROUND;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.BITS;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.CHANGE;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.DEPTH;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FALL;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FOREGROUND;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.MODE;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.SIZE;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.read;
 
-import static org.junit.Assert.*;
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -10,9 +21,12 @@ import android.text.SpannableStringBuilder;
 
 import androidx.preference.PreferenceManager;
 
-import com.gulshansingh.hackerlivewallpaper.settings.*;
+import com.gulshansingh.hackerlivewallpaper.settings.CharacterMode;
+import com.gulshansingh.hackerlivewallpaper.settings.Graphemes;
+import com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings;
 
-import org.junit.*;
+import org.junit.Before;
+import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
