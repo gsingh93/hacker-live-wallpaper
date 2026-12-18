@@ -67,7 +67,7 @@ import java.util.Arrays;
 import java.util.List;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = {24, 33, 35})
+@Config(sdk = {24, 33, 35, 36, 37})
 public class SettingsActivityTest {
 
     private Context context;
@@ -366,7 +366,7 @@ public class SettingsActivityTest {
     }
 
     @Test
-    @Config(sdk = 35)
+    @Config(sdk = {35, 36, 37})
     public void systemBarsAndCutout() {
         start();
         View root = controller.get().findViewById(R.id.settings_root);
@@ -497,7 +497,7 @@ public class SettingsActivityTest {
     }
 
     @Test
-    @Config(sdk = {24, 26, 33, 35})
+    @Config(sdk = {24, 26, 33, 35, 36, 37})
     public void launcherAndThumbnail() {
         var icon = context.getDrawable(R.mipmap.ic_launcher);
         assertNotNull(icon);

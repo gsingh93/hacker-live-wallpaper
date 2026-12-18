@@ -34,7 +34,7 @@ import java.util.Arrays;
 import java.util.List;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = {24, 33, 35})
+@Config(sdk = {24, 33, 35, 36, 37})
 public class BitSequenceRenderingTest {
 
     private Context context;

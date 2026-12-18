@@ -33,7 +33,7 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = {24, 33, 35})
+@Config(sdk = {24, 33, 35, 36, 37})
 public class BitSequenceStyleTest {
 
     private Context context;
