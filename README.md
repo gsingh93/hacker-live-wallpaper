@@ -4,22 +4,22 @@ Falling columns of binary digits, katakana or custom text for Android 7.0 and ne
 
 ## Build and test
 
-Use JDK 21 with Android SDK Platform 35 and Build Tools 35.0.0. Set `JAVA_HOME` and `ANDROID_HOME` to your local installations. The wrapper pins Gradle 8.10.2. Java sources target Java 17.
+Use JDK 21 with Android SDK Platform 35 and Build Tools 36.0.0. Set `JAVA_HOME` and `ANDROID_HOME` to your local installations. The wrapper pins Gradle 9.6.0. Java sources target Java 17.
 
 ```sh
-sdkmanager "platforms;android-35" "build-tools;35.0.0"
-./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug :app:lintDebug --continue
+sdkmanager "platform-tools" "platforms;android-35" "build-tools;36.0.0"
+./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug --continue
 ```
 
-Robolectric downloads Android runtimes for APIs 24, 33 and 35 on the first run. No emulator is required. Open `app/build/reports/tests/testDebugUnitTest/index.html` and `app/build/reports/lint-results-debug.html` for details.
+Robolectric downloads Android runtimes for APIs 24, 26, 33 and 35 on the first run. No emulator is required. Open `app/build/reports/tests/testDebugUnitTest/index.html` and `app/build/reports/lint-results-debug.html` for details.
 
 ## Verify the debug APK
 
 ```sh
 apk=app/build/outputs/apk/debug/app-debug.apk
 unzip -tq "$apk"
-"$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$apk"
-"$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk"
+"$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$apk"
+"$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk"
 ```
 
 Before a future release, verify the proposed version code 14 and version name 1.8.3 against the app's Google Play history.
