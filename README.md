@@ -13,6 +13,8 @@ sdkmanager "platform-tools" "platforms;android-35" "build-tools;36.0.0"
 
 Robolectric downloads Android runtimes for APIs 24, 26, 33 and 35 on the first run. No emulator is required. Open `app/build/reports/tests/testDebugUnitTest/index.html` and `app/build/reports/lint-results-debug.html` for details.
 
+To run the settings smoke test on a connected Android device or emulator (API 24 or newer), use `./gradlew :app:connectedDebugAndroidTest`. The test opens the character dialog and recreates the activity without confirming edits.
+
 ## Verify the debug APK
 
 ```sh

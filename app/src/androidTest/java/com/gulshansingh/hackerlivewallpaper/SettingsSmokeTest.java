@@ -1,0 +1,34 @@
+package com.gulshansingh.hackerlivewallpaper;
+
+import static androidx.test.espresso.Espresso.onView;
+import static androidx.test.espresso.assertion.ViewAssertions.matches;
+import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
+import static androidx.test.espresso.matcher.ViewMatchers.withId;
+
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+@RunWith(AndroidJUnit4.class)
+public class SettingsSmokeTest {
+    @Test
+    public void characterDialogSurvivesActivityRecreation() {
+        try (ActivityScenario<SettingsActivity> scenario =
+                ActivityScenario.launch(SettingsActivity.class)) {
+            onView(withId(R.id.toolbar)).check(matches(isDisplayed()));
+            scenario.onActivity(
+                    activity -> {
+                        SettingsActivity.SettingsFragment screen =
+                                (SettingsActivity.SettingsFragment)
+                                        activity.getSupportFragmentManager()
+                                                .findFragmentById(R.id.fragment_container);
+                        screen.findPreference("character_set_prefs").performClick();
+                    });
+            onView(withId(R.id.preference_character_set_name)).check(matches(isDisplayed()));
+            scenario.recreate();
+            onView(withId(R.id.preference_character_set_name)).check(matches(isDisplayed()));
+        }
+    }
+}
