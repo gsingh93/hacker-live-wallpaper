@@ -17,6 +17,7 @@ public class CharacterSetPreferenceDialogFragment extends DialogFragment
         implements SharedPreferences.OnSharedPreferenceChangeListener {
     private CharacterMode original, selected;
     private Bundle initial, drafts;
+    private Bundle selections = new Bundle();
     private EditText input;
     private SharedPreferences prefs;
     private boolean switched;
@@ -37,6 +38,7 @@ public class CharacterSetPreferenceDialogFragment extends DialogFragment
             initial = state.getBundle("initial");
             drafts = state.getBundle("drafts");
             switched = state.getBoolean("switched");
+            selections = state.getBundle("selections");
         }
         View view = View.inflate(requireContext(), R.layout.preference_dialog_character_set, null);
         input = view.findViewById(R.id.preference_character_set);
@@ -67,6 +69,7 @@ public class CharacterSetPreferenceDialogFragment extends DialogFragment
                             AdapterView<?> parent, View child, int position, long id) {
                         CharacterMode mode = CharacterMode.values()[position];
                         if (selected != mode) {
+                            rememberSelection();
                             selected = mode;
                             switched = true;
                             refreshUntouchedDraft();
@@ -87,6 +90,13 @@ public class CharacterSetPreferenceDialogFragment extends DialogFragment
     private void bind() {
         input.setEnabled(selected.custom());
         input.setText(drafts.getString(selected.id));
+        int[] range = selections.getIntArray(selected.id);
+        if (range != null) input.setSelection(range[0], range[1]);
+    }
+
+    private void rememberSelection() {
+        int start = input.getSelectionStart(), end = input.getSelectionEnd();
+        if (start >= 0 && end >= 0) selections.putIntArray(selected.id, new int[] {start, end});
     }
 
     @Override
@@ -117,6 +127,7 @@ public class CharacterSetPreferenceDialogFragment extends DialogFragment
         String latest = selected.text(prefs.getAll());
         if (!Graphemes.visible(latest) || latest.equals(initial.getString(selected.id)))
             return false;
+        selections.remove(selected.id);
         initial.putString(selected.id, latest);
         drafts.putString(selected.id, latest);
         return true;
@@ -132,6 +143,8 @@ public class CharacterSetPreferenceDialogFragment extends DialogFragment
     @Override
     public void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
+        rememberSelection();
+        out.putBundle("selections", selections);
         out.putString("original", original.id);
         out.putString("selected", selected.id);
         out.putBundle("initial", initial);
