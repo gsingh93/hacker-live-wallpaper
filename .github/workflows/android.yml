@@ -17,7 +17,9 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Use the Android command-line tools on the hosted runner
-        run: echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+        run: |
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
       - run: sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;36.0.0"
       - run: ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug --continue
 
