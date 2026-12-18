@@ -78,7 +78,8 @@ public final class Graphemes {
     public static boolean visible(String text) {
         for (int i = 0; i < text.length(); ) {
             int cp = text.codePointAt(i);
-            if (!Character.isWhitespace(cp)
+            if (cp != 0x2800
+                    && !Character.isWhitespace(cp)
                     && !Character.isSpaceChar(cp)
                     && !Character.isISOControl(cp)
                     && !UCharacter.hasBinaryProperty(cp, UProperty.DEFAULT_IGNORABLE_CODE_POINT))

@@ -181,7 +181,10 @@ public class SettingsActivityTest {
         start();
         open(CHARACTERS);
         select(CharacterMode.RANDOM);
-        for (String text : new String[] {"", "  ", "\u200b\u200c\u200d", "\u00ad\ufe0f"}) {
+        for (String text :
+                new String[] {
+                    "", "  ", "\u2800", " \u2800\u200b", "\u200b\u200c\u200d", "\u00ad\ufe0f"
+                }) {
             input().setText(text);
             assertFalse(ok().isEnabled());
         }
