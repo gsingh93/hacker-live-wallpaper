@@ -4,7 +4,7 @@ plugins {
 
 android {
     namespace = "com.gulshansingh.hackerlivewallpaper"
-    compileSdk = 35
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.gulshansingh.hackerlivewallpaper"
