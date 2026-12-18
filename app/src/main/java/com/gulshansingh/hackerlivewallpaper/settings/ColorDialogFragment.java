@@ -15,6 +15,7 @@ import com.skydoves.colorpickerview.listeners.ColorListener;
 public class ColorDialogFragment extends DialogFragment {
     private int color;
     private boolean edited;
+    private int wheelColor;
 
     public static ColorDialogFragment create(String key) {
         ColorDialogFragment fragment = new ColorDialogFragment();
@@ -34,6 +35,7 @@ public class ColorDialogFragment extends DialogFragment {
                         ? (foreground ? settings.foreground() : settings.background())
                         : state.getInt("color");
         edited = state != null && state.getBoolean("edited");
+        wheelColor = state == null ? color : state.getInt("wheelColor", color);
         View view = View.inflate(requireContext(), R.layout.color_dialog, null);
         View swatch = view.findViewById(R.id.swatch);
         swatch.setBackgroundColor(color);
@@ -44,10 +46,21 @@ public class ColorDialogFragment extends DialogFragment {
                         (value, fromUser) -> {
                             if (!fromUser) return;
                             edited = true;
+                            wheelColor = picker.getPureColor();
                             color = value | 0xff000000;
                             swatch.setBackgroundColor(color);
                         });
-        picker.setInitialColor(color);
+        // RGB black carries no hue. Restore the wheel independently of the slider.
+        picker.setInitialColor(wheelColor);
+        if (wheelColor != color) {
+            float[] hsv = new float[3];
+            android.graphics.Color.colorToHSV(color, hsv);
+            picker.post(
+                    () -> {
+                        picker.getBrightnessSlider().setSelectorByHalfSelectorPosition(hsv[2]);
+                        picker.fireColorListener(color, false);
+                    });
+        }
         return new AlertDialog.Builder(requireContext())
                 .setTitle(
                         foreground
@@ -71,6 +84,7 @@ public class ColorDialogFragment extends DialogFragment {
     public void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
         out.putInt("color", color);
+        out.putInt("wheelColor", wheelColor);
         out.putBoolean("edited", edited);
     }
 }
