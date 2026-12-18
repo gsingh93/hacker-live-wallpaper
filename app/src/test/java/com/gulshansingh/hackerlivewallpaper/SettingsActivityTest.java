@@ -4,7 +4,6 @@ import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.*;
 
 import static org.junit.Assert.*;
 import static org.robolectric.Shadows.shadowOf;
-import static org.robolectric.util.ReflectionHelpers.*;
 
 import android.app.Dialog;
 import android.app.WallpaperManager;
@@ -46,7 +45,6 @@ public class SettingsActivityTest {
 
     @Before
     public void setup() {
-        setStaticField(SettingsActivity.class, "applied", null);
         context = RuntimeEnvironment.getApplication();
         prefs = PreferenceManager.getDefaultSharedPreferences(context);
         prefs.edit().clear().apply();
@@ -54,6 +52,21 @@ public class SettingsActivityTest {
 
     private ActivityController<SettingsActivity> controller;
     private static final String CHARACTERS = "character_set_prefs";
+
+    public static class RecordingActivity extends SettingsActivity {
+        int restarts;
+
+        @Override
+        protected void onCreate(android.os.Bundle state) {
+            setTheme(R.style.AppTheme);
+            super.onCreate(state);
+        }
+
+        @Override
+        void restartWallpaper() {
+            restarts++;
+        }
+    }
 
     private void start() {
         controller = Robolectric.buildActivity(SettingsActivity.class).setup();
@@ -253,36 +266,45 @@ public class SettingsActivityTest {
 
     @Test
     public void twoWindowsRestoreSlider() {
-        start();
-        try (var other = Robolectric.buildActivity(SettingsActivity.class).setup()) {
+        try (var first = Robolectric.buildActivity(RecordingActivity.class).setup();
+                var other = Robolectric.buildActivity(RecordingActivity.class).setup()) {
             var second =
                     (SettingsActivity.SettingsFragment)
                             other.get()
                                     .getSupportFragmentManager()
                                     .findFragmentById(R.id.fragment_container);
+            var original =
+                    (SettingsActivity.SettingsFragment)
+                            first.get()
+                                    .getSupportFragmentManager()
+                                    .findFragmentById(R.id.fragment_container);
             second.<SeekBarPreference>findPreference(SIZE).setValue(60);
             other.pause();
-            assertEquals(60, screen().<SeekBarPreference>findPreference(SIZE).getValue());
-            screen().<SeekBarPreference>findPreference(SIZE).setValue(36);
+            assertEquals(1, other.get().restarts);
+            assertEquals(60, original.<SeekBarPreference>findPreference(SIZE).getValue());
+            original.<SeekBarPreference>findPreference(SIZE).setValue(36);
             assertEquals(36, prefs.getInt(SIZE, 0));
-            controller.pause();
-            WallpaperSettings applied = getStaticField(SettingsActivity.class, "applied");
-            assertEquals(36, applied.textSize());
-            controller.resume();
+            first.pause();
+            assertEquals(1, first.get().restarts);
+            first.resume();
+            other.resume().pause();
+            assertEquals(1, other.get().restarts);
             other.resume();
         }
     }
 
     @Test
     public void pauseThenStop() {
-        start();
-        setStaticField(HackerWallpaperService.class, "reset", false);
-        controller.pause();
-        assertFalse((Boolean) getStaticField(HackerWallpaperService.class, "reset"));
-        prefs.edit().putInt(SIZE, 45).apply();
-        controller.stop();
-        assertTrue((Boolean) getStaticField(HackerWallpaperService.class, "reset"));
-        controller.restart().start().resume();
+        try (var window = Robolectric.buildActivity(RecordingActivity.class).setup()) {
+            window.pause();
+            assertEquals(0, window.get().restarts);
+            prefs.edit().putInt(SIZE, 45).apply();
+            window.stop();
+            assertEquals(1, window.get().restarts);
+            window.restart().start().resume().pause();
+            assertEquals(1, window.get().restarts);
+            window.resume();
+        }
     }
 
     @Test
