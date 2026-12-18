@@ -1,21 +1,33 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/color_scroll"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:padding="16dp"
-    android:gravity="center"
-    android:orientation="vertical">
+    android:layout_height="wrap_content">
 
-    <com.skydoves.colorpickerview.ColorPickerView
-        android:id="@+id/wheel"
-        android:contentDescription="@string/wheel"
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="@dimen/wheel_height" />
+        android:layout_height="wrap_content"
+        android:padding="16dp"
+        android:gravity="center"
+        android:orientation="vertical">
 
-    <com.skydoves.colorpickerview.sliders.BrightnessSlideBar
-        android:id="@+id/brightness"
-        android:contentDescription="@string/brightness"
-        android:layout_width="match_parent"
-        android:layout_height="48dp" />
+        <com.gulshansingh.hackerlivewallpaper.settings.ColorControls
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
 
-    <include layout="@layout/color_swatch" />
-</LinearLayout>
+            <com.skydoves.colorpickerview.ColorPickerView
+                android:id="@+id/wheel"
+                android:contentDescription="@string/wheel"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/wheel_height" />
+
+            <com.skydoves.colorpickerview.sliders.BrightnessSlideBar
+                android:id="@+id/brightness"
+                android:contentDescription="@string/brightness"
+                android:layout_width="match_parent"
+                android:layout_height="48dp" />
+        </com.gulshansingh.hackerlivewallpaper.settings.ColorControls>
+
+        <include layout="@layout/color_swatch" />
+    </LinearLayout>
+</ScrollView>
