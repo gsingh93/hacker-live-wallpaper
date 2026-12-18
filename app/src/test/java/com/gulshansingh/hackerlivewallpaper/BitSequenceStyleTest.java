@@ -140,4 +140,15 @@ public class BitSequenceStyleTest {
         assertArrayEquals(
                 new String[] {"👩🏽‍💻", "👩‍👩‍👧‍👧"}, Graphemes.split("👩🏽‍💻👩‍👩‍👧‍👧"));
     }
+
+    @Test
+    public void brailleBlankAloneIsInvisible() {
+        assertFalse(Graphemes.visible(" \u2800\u200d"));
+        assertTrue(Graphemes.visible("\u2800⠁"));
+        prefs.edit()
+                .putString(MODE, CharacterMode.EXACT.id)
+                .putString(CharacterMode.EXACT.key, "\u2800")
+                .apply();
+        assertEquals(CharacterMode.BINARY, read().mode());
+    }
 }
