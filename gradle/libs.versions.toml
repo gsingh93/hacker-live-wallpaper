@@ -6,7 +6,7 @@ espressoCore = "3.7.0"
 appcompat = "1.8.0"
 material = "1.14.0"
 preference = "1.2.1"
-colorpickerview = "2.2.3"
+colorpickerview = "2.5.0"
 robolectric = "4.14.1"
 
 [libraries]
