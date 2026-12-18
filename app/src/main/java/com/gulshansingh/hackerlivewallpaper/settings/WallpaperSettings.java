@@ -29,6 +29,17 @@ public record WallpaperSettings(
     public static final String CHANGE = "change_bit_speed";
     public static final String DEPTH = "enable_depth";
 
+    public static void reset(Context context) {
+        SharedPreferences.Editor editor =
+                PreferenceManager.getDefaultSharedPreferences(context).edit();
+        for (String key :
+                new String[] {MODE, BITS, SIZE, FALL, CHANGE, FOREGROUND, BACKGROUND, DEPTH})
+            editor.remove(key);
+        for (CharacterMode mode : CharacterMode.values())
+            if (mode.custom()) editor.remove(mode.key);
+        editor.apply();
+    }
+
     public static WallpaperSettings read(Context context) {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
         Reader reader = new Reader(context.getResources(), prefs.getAll(), prefs.edit());

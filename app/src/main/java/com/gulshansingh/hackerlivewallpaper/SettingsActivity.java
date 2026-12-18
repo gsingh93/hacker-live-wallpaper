@@ -75,7 +75,7 @@ public class SettingsActivity extends AppCompatActivity {
     public boolean onOptionsItemSelected(MenuItem item) {
         if (item.getItemId() != R.id.menu_reset_to_defaults)
             return super.onOptionsItemSelected(item);
-        PreferenceManager.getDefaultSharedPreferences(this).edit().clear().apply();
+        WallpaperSettings.reset(this);
         ((SettingsFragment) getSupportFragmentManager().findFragmentById(R.id.fragment_container))
                 .refresh();
         return true;

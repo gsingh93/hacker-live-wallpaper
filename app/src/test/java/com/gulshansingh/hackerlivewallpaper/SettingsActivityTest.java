@@ -559,4 +559,20 @@ public class SettingsActivityTest {
         assertEquals(7, input().getSelectionStart());
         assertEquals(10, input().getSelectionEnd());
     }
+
+    @Test
+    public void resetOnlyRemovesWallpaperPreferences() {
+        prefs.edit()
+                .putString("unrelated", "keep")
+                .putString(CharacterMode.EXACT.key, "remove")
+                .putString(CharacterMode.RANDOM.key, "remove")
+                .putString(MODE, CharacterMode.EXACT.id)
+                .apply();
+        start();
+        reset(controller.get());
+        assertEquals("keep", prefs.getString("unrelated", null));
+        assertFalse(prefs.contains(CharacterMode.EXACT.key));
+        assertFalse(prefs.contains(CharacterMode.RANDOM.key));
+        assertEquals(CharacterMode.BINARY, read(context).mode());
+    }
 }
