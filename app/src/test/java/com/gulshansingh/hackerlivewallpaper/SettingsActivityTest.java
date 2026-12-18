@@ -459,6 +459,55 @@ public class SettingsActivityTest {
     }
 
     @Test
+    public void untouchedColorTracksOtherWindowAndReset() {
+        start();
+        open(FOREGROUND);
+        prefs.edit().putInt(FOREGROUND, 0xff0000ff).apply();
+        idle();
+        assertEquals(0xff0000ff, swatch());
+        try (var other = Robolectric.buildActivity(SettingsActivity.class).setup()) {
+            reset(other.get());
+            assertEquals(0xff00ff00, swatch());
+        }
+        adjustBrightness();
+        assertTrue((swatch() & 0xff00) > 0);
+        assertEquals(0, swatch() & 0xff00ff);
+        confirm();
+        assertNotEquals(0xff00ff00, read(context).foreground());
+    }
+
+    @Test
+    public void untouchedColorCatchesUpAfterStop() {
+        start();
+        open(BACKGROUND);
+        controller.pause().stop();
+        prefs.edit().putInt(BACKGROUND, 0xff123456).apply();
+        controller.restart().start().resume().visible();
+        idle();
+        assertEquals(0xff123456, swatch());
+        rotate();
+        assertEquals(0xff123456, swatch());
+        confirm();
+        assertEquals(0xff123456, read(context).background());
+    }
+
+    @Test
+    public void editedColorSurvivesOtherWindowAndRotationUntilCancelled() {
+        start();
+        open(FOREGROUND);
+        adjustBrightness();
+        int local = swatch();
+        prefs.edit().putInt(FOREGROUND, 0xff112233).apply();
+        idle();
+        assertEquals(local, swatch());
+        rotate();
+        assertEquals(local, swatch());
+        dialog().cancel();
+        idle();
+        assertEquals(0xff112233, read(context).foreground());
+    }
+
+    @Test
     public void restoredForeground() {
         prefs.edit().putInt(FOREGROUND, 0xff123456).apply();
         start();
