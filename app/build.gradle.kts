@@ -9,7 +9,7 @@ android {
     defaultConfig {
         applicationId = "com.gulshansingh.hackerlivewallpaper"
         minSdk = 24
-        targetSdk = 35
+        targetSdk = 37
         versionCode = 14
         versionName = "1.8.3"
 
