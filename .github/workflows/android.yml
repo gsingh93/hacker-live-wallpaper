@@ -54,4 +54,10 @@ jobs:
             sleep 2
           done
           adb shell input keyevent KEYCODE_MENU
-          ./gradlew --no-daemon :app:connectedDebugAndroidTest
+          if ! ./gradlew --no-daemon :app:connectedDebugAndroidTest; then
+            # The Gradle summary links to an HTML report on the temporary runner.
+            find app/build/outputs/androidTest-results -name 'TEST-*.xml' \
+              -print -exec head -c 32768 {} \; || true
+            adb logcat -d -s TestRunner AndroidJUnitRunner AndroidRuntime ActivityScenario | tail -n 150
+            exit 1
+          fi
