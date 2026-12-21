@@ -20,7 +20,8 @@ public record WallpaperSettings(
         int fadeSpeed,
         int foreground,
         int background,
-        boolean depth) {
+        boolean depth,
+        boolean highlight) {
     public static final String CHARACTERS = "character_set_prefs";
     public static final String PICKER = "set_as_wallpaper";
     public static final String MODE = "character_set_name";
@@ -32,6 +33,7 @@ public record WallpaperSettings(
     public static final String CHANGE = "change_bit_speed";
     public static final String FADE = "fade_speed";
     public static final String DEPTH = "enable_depth";
+    public static final String HIGHLIGHT = "highlight_first_character";
 
     public static void reset(Context context) {
         SharedPreferences.Editor editor =
@@ -63,6 +65,7 @@ public record WallpaperSettings(
         }
         if (!settings.mode.id.equals(values.get(MODE))
                 || !Boolean.valueOf(settings.depth).equals(values.get(DEPTH))
+                || !Boolean.valueOf(settings.highlight).equals(values.get(HIGHLIGHT))
                 || !Integer.valueOf(settings.numBits).equals(values.get(BITS))
                 || !Integer.valueOf(settings.textSize).equals(values.get(SIZE))
                 || !Integer.valueOf(settings.fallingSpeed).equals(values.get(FALL))
@@ -85,7 +88,8 @@ public record WallpaperSettings(
                 .putInt(FADE, fadeSpeed)
                 .putInt(FOREGROUND, foreground)
                 .putInt(BACKGROUND, background)
-                .putBoolean(DEPTH, depth);
+                .putBoolean(DEPTH, depth)
+                .putBoolean(HIGHLIGHT, highlight);
     }
 
     private static WallpaperSettings decode(Context context, Map<String, ?> values) {
@@ -122,7 +126,8 @@ public record WallpaperSettings(
                         R.integer.max_fade_speed),
                 reader.color(FOREGROUND, context.getColor(R.color.default_bit_color)),
                 reader.color(BACKGROUND, context.getColor(R.color.default_background_color)),
-                depth);
+                depth,
+                Boolean.TRUE.equals(values.get(HIGHLIGHT)));
     }
 
     private record Reader(Resources resources, Map<String, ?> values) {

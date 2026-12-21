@@ -70,4 +70,10 @@
         android:summary="@string/depth_summary"
         android:title="@string/enable_depth" />
 
+    <CheckBoxPreference
+        android:defaultValue="false"
+        android:key="highlight_first_character"
+        android:summary="@string/highlight_summary"
+        android:title="@string/highlight_first_character" />
+
 </PreferenceScreen>

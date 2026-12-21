@@ -8,6 +8,7 @@ import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.DE
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FADE;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FALL;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FOREGROUND;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.HIGHLIGHT;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.MODE;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.PICKER;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.SIZE;
@@ -191,6 +192,25 @@ public class SettingsActivityTest {
     }
 
     @Test
+    public void highlightIsOptInAndTracksExternalChanges() {
+        start();
+        CheckBoxPreference highlight = screen().findPreference(HIGHLIGHT);
+        assertFalse(highlight.isChecked());
+        highlight.performClick();
+        rotate();
+        assertTrue(read(context).highlight());
+        highlight = screen().findPreference(HIGHLIGHT);
+        assertTrue(highlight.isChecked());
+        prefs.edit().putBoolean(HIGHLIGHT, false).apply();
+        idle();
+        assertFalse(highlight.isChecked());
+        highlight.performClick();
+        reset(controller.get());
+        assertFalse(highlight.isChecked());
+        assertFalse(read(context).highlight());
+    }
+
+    @Test
     public void resetInPlace() {
         prefs.edit()
                 .putInt(SIZE, 90)
@@ -226,6 +246,7 @@ public class SettingsActivityTest {
         assertEquals(mode != CharacterMode.EXACT, screen().findPreference(CHANGE).isEnabled());
         assertTrue(screen().findPreference(FALL).isEnabled());
         assertTrue(screen().findPreference(FADE).isEnabled());
+        assertTrue(screen().findPreference(HIGHLIGHT).isEnabled());
     }
 
     @Test
@@ -739,6 +760,7 @@ public class SettingsActivityTest {
                         100,
                         0xff123456,
                         0xff654321,
+                        false,
                         false),
                 read(context));
         assertFalse(screen().findPreference(BITS).isEnabled());
@@ -750,6 +772,7 @@ public class SettingsActivityTest {
         idle();
         var upgraded = new java.util.HashMap<String, Object>(before);
         upgraded.put(FADE, 100);
+        upgraded.put(HIGHLIGHT, false);
         assertEquals(upgraded, prefs.getAll());
     }
 
@@ -855,7 +878,17 @@ public class SettingsActivityTest {
         start();
         for (String key :
                 new String[] {
-                    PICKER, BITS, SIZE, FALL, CHANGE, FADE, CHARACTERS, FOREGROUND, BACKGROUND, DEPTH
+                    PICKER,
+                    BITS,
+                    SIZE,
+                    FALL,
+                    CHANGE,
+                    FADE,
+                    CHARACTERS,
+                    FOREGROUND,
+                    BACKGROUND,
+                    DEPTH,
+                    HIGHLIGHT
                 }) {
             assertNotNull(key, screen().findPreference(key));
         }

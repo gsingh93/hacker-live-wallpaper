@@ -33,6 +33,7 @@ public class WallpaperRenderingTest {
                         100,
                         Color.GREEN,
                         Color.BLACK,
+                        false,
                         false);
         BitSequence column =
                 new BitSequence(new BitSequence.Style(settings), 8, 144, new Random(42));

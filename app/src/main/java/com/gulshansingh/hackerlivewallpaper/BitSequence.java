@@ -2,7 +2,10 @@ package com.gulshansingh.hackerlivewallpaper;
 
 import android.graphics.BlurMaskFilter;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Paint;
+
+import androidx.core.graphics.ColorUtils;
 
 import com.gulshansingh.hackerlivewallpaper.settings.CharacterMode;
 import com.gulshansingh.hackerlivewallpaper.settings.Graphemes;
@@ -54,6 +57,7 @@ final class BitSequence {
     private final int height;
     private final Random random;
     private final Paint paint = new Paint();
+    private final Paint tipPaint;
     // Random columns use a circular buffer. Exact columns index the shared text in reverse.
     private final String[] trail;
     private int first;
@@ -70,6 +74,11 @@ final class BitSequence {
         this.height = height;
         this.random = random;
         paint.setColor(style.settings.foreground());
+        tipPaint = style.settings.highlight() ? new Paint() : null;
+        if (tipPaint != null) {
+            tipPaint.setColor(ColorUtils.blendARGB(style.settings.foreground(), Color.WHITE, .5f));
+            tipPaint.setFakeBoldText(true);
+        }
         if (style.settings.mode() == CharacterMode.EXACT) {
             trail = null;
         } else {
@@ -91,6 +100,11 @@ final class BitSequence {
         pixelsPerSecond = settings.textSize() * settings.fallingSpeed() / 10.0 * Math.pow(depth, 4);
         paint.setTextSize(spacing);
         paint.setMaskFilter(depth > .93 ? null : depth > .87 ? style.slightBlur : style.blur);
+        if (tipPaint != null) {
+            tipPaint.setTextSize(spacing * 1.1f);
+            tipPaint.setMaskFilter(paint.getMaskFilter());
+            tipPaint.setShadowLayer(spacing * .12f, 0, 0, 0xb3ffffff);
+        }
         // Allow for glyph overhang, fallback fonts and the blur around the baseline.
         margin = 2 * spacing + 9;
         y = -spacing * style.alpha.length;
@@ -138,8 +152,9 @@ final class BitSequence {
             if (style.alpha[i] == 0) continue;
             String symbol =
                     trail == null ? style.symbols[length - 1 - i] : trail[(first + i) % length];
-            paint.setAlpha(style.alpha[i]);
-            canvas.drawText(symbol, x, (float) (y + i * spacing), paint);
+            Paint glyph = tipPaint != null && i == length - 1 ? tipPaint : paint;
+            glyph.setAlpha(style.alpha[i]);
+            canvas.drawText(symbol, x, (float) (y + i * spacing), glyph);
         }
     }
 }

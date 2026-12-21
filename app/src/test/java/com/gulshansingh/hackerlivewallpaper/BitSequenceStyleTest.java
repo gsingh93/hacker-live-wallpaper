@@ -7,6 +7,7 @@ import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.DE
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FADE;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FALL;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FOREGROUND;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.HIGHLIGHT;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.MODE;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.SIZE;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.read;
@@ -55,7 +56,17 @@ public class BitSequenceStyleTest {
     public void defaults() {
         assertEquals(
                 new WallpaperSettings(
-                        CharacterMode.BINARY, "01", 10, 36, 100, 100, 100, 0xff00ff00, 0xff000000, true),
+                        CharacterMode.BINARY,
+                        "01",
+                        10,
+                        36,
+                        100,
+                        100,
+                        100,
+                        0xff00ff00,
+                        0xff000000,
+                        true,
+                        false),
                 read());
     }
 
@@ -81,6 +92,7 @@ public class BitSequenceStyleTest {
                 .putBoolean(SIZE, false)
                 .putString(FADE, "invalid")
                 .putInt(DEPTH, 0)
+                .putString(HIGHLIGHT, "true")
                 .putString(FOREGROUND, "red")
                 .putInt(CharacterMode.EXACT.key, 12)
                 .putInt(MODE, 1)
@@ -90,6 +102,7 @@ public class BitSequenceStyleTest {
         WallpaperSettings.repair(context);
         assertFalse(prefs.contains(CharacterMode.EXACT.key));
         assertTrue(prefs.getBoolean(DEPTH, false));
+        assertFalse(prefs.getBoolean(HIGHLIGHT, true));
         assertEquals(10, prefs.getInt(BITS, 0));
         assertEquals(100, prefs.getInt(FADE, 0));
     }
