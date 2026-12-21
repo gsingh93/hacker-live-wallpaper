@@ -34,7 +34,15 @@ final class BitSequence {
             int length =
                     settings.mode() == CharacterMode.EXACT ? symbols.length : settings.numBits();
             alpha = new int[length];
-            for (int i = 0; i < length; i++) alpha[i] = Math.round(240f * (i + 1) / length);
+            // Shape the trail once. Its tip stays bright and its length and timing never change.
+            double exponent = settings.fadeSpeed() / 100.0;
+            for (int i = 0; i < length; i++) {
+                double position = (i + 1.0) / length;
+                alpha[i] =
+                        settings.fadeSpeed() == 100
+                                ? Math.round(240f * (i + 1) / length)
+                                : (int) Math.round(240 * Math.pow(position, exponent));
+            }
             Paint measure = new Paint();
             measure.setTextSize(settings.textSize());
             columnWidth = measure.measureText("0");

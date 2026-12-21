@@ -17,6 +17,7 @@ public record WallpaperSettings(
         int textSize,
         int fallingSpeed,
         int changeBitSpeed,
+        int fadeSpeed,
         int foreground,
         int background,
         boolean depth) {
@@ -29,6 +30,7 @@ public record WallpaperSettings(
     public static final String SIZE = "text_size";
     public static final String FALL = "falling_speed";
     public static final String CHANGE = "change_bit_speed";
+    public static final String FADE = "fade_speed";
     public static final String DEPTH = "enable_depth";
 
     public static void reset(Context context) {
@@ -65,6 +67,7 @@ public record WallpaperSettings(
                 || !Integer.valueOf(settings.textSize).equals(values.get(SIZE))
                 || !Integer.valueOf(settings.fallingSpeed).equals(values.get(FALL))
                 || !Integer.valueOf(settings.changeBitSpeed).equals(values.get(CHANGE))
+                || !Integer.valueOf(settings.fadeSpeed).equals(values.get(FADE))
                 || !Integer.valueOf(settings.foreground).equals(values.get(FOREGROUND))
                 || !Integer.valueOf(settings.background).equals(values.get(BACKGROUND))) {
             if (editor == null) editor = prefs.edit();
@@ -79,6 +82,7 @@ public record WallpaperSettings(
                 .putInt(SIZE, textSize)
                 .putInt(FALL, fallingSpeed)
                 .putInt(CHANGE, changeBitSpeed)
+                .putInt(FADE, fadeSpeed)
                 .putInt(FOREGROUND, foreground)
                 .putInt(BACKGROUND, background)
                 .putBoolean(DEPTH, depth);
@@ -111,6 +115,11 @@ public record WallpaperSettings(
                         R.integer.default_change_bit_speed,
                         R.integer.min_speed,
                         R.integer.max_speed),
+                reader.range(
+                        FADE,
+                        R.integer.default_fade_speed,
+                        R.integer.min_fade_speed,
+                        R.integer.max_fade_speed),
                 reader.color(FOREGROUND, context.getColor(R.color.default_bit_color)),
                 reader.color(BACKGROUND, context.getColor(R.color.default_background_color)),
                 depth);

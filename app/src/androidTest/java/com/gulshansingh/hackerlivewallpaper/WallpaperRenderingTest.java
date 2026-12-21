@@ -30,6 +30,7 @@ public class WallpaperRenderingTest {
                         48,
                         100,
                         50,
+                        100,
                         Color.GREEN,
                         Color.BLACK,
                         false);

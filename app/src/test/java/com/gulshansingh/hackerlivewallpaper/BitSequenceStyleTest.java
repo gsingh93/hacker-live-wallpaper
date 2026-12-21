@@ -4,6 +4,7 @@ import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.BA
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.BITS;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.CHANGE;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.DEPTH;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FADE;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FALL;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FOREGROUND;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.MODE;
@@ -54,7 +55,7 @@ public class BitSequenceStyleTest {
     public void defaults() {
         assertEquals(
                 new WallpaperSettings(
-                        CharacterMode.BINARY, "01", 10, 36, 100, 100, 0xff00ff00, 0xff000000, true),
+                        CharacterMode.BINARY, "01", 10, 36, 100, 100, 100, 0xff00ff00, 0xff000000, true),
                 read());
     }
 
@@ -78,6 +79,7 @@ public class BitSequenceStyleTest {
         prefs.edit()
                 .putString(BITS, "x")
                 .putBoolean(SIZE, false)
+                .putString(FADE, "invalid")
                 .putInt(DEPTH, 0)
                 .putString(FOREGROUND, "red")
                 .putInt(CharacterMode.EXACT.key, 12)
@@ -89,6 +91,7 @@ public class BitSequenceStyleTest {
         assertFalse(prefs.contains(CharacterMode.EXACT.key));
         assertTrue(prefs.getBoolean(DEPTH, false));
         assertEquals(10, prefs.getInt(BITS, 0));
+        assertEquals(100, prefs.getInt(FADE, 0));
     }
 
     @Test
@@ -99,6 +102,11 @@ public class BitSequenceStyleTest {
         assertEquals(100, s.textSize());
         assertEquals(50, s.fallingSpeed());
         assertEquals(200, s.changeBitSpeed());
+        prefs.edit().putInt(FADE, 24).apply();
+        assertEquals(25, read().fadeSpeed());
+        prefs.edit().putInt(FADE, 151).apply();
+        WallpaperSettings.repair(context);
+        assertEquals(150, prefs.getInt(FADE, 0));
     }
 
     @Test

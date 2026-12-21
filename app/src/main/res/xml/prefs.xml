@@ -32,6 +32,15 @@
         android:key="change_bit_speed"
         android:title="@string/bit_change_speed" />
 
+    <com.gulshansingh.hackerlivewallpaper.settings.PercentSeekBarPreference
+        android:key="fade_speed"
+        android:title="@string/fade_speed"
+        android:summary="@string/fade_summary"
+        android:defaultValue="@integer/default_fade_speed"
+        android:max="@integer/max_fade_speed"
+        custom:min="@integer/min_fade_speed"
+        custom:showSeekBarValue="true" />
+
     <SeekBarPreference
         android:key="text_size"
         android:title="@string/text_size"

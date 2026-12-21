@@ -25,4 +25,6 @@
     <string name="selected_color">Selected color %1$s</string>
     <string name="depth_summary">Make some sequences appear to be behind others</string>
     <string name="enable_depth">Enable Depth</string>
+    <string name="fade_speed">Fade Speed</string>
+    <string name="fade_summary">Higher values make the trail fade more quickly</string>
 </resources>
