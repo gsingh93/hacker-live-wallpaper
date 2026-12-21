@@ -5,6 +5,7 @@ import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.BI
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.CHANGE;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.CHARACTERS;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.DEPTH;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FADE;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FALL;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FOREGROUND;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.PICKER;
@@ -167,6 +168,7 @@ public class SettingsActivity extends AppCompatActivity {
             change.setTitle(mode.changeSpeedTitle());
             change.setEnabled(mode != CharacterMode.EXACT);
             change.setValue(settings.changeBitSpeed());
+            this.<SeekBarPreference>findPreference(FADE).setValue(settings.fadeSpeed());
             this.<CheckBoxPreference>findPreference(DEPTH).setChecked(settings.depth());
             this.<CharacterSetPreference>findPreference(CHARACTERS).showMode(mode);
             ColorPreference foreground = findPreference(FOREGROUND);

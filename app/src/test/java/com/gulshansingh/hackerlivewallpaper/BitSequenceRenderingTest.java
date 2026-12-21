@@ -3,6 +3,7 @@ package com.gulshansingh.hackerlivewallpaper;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.BITS;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.CHANGE;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.DEPTH;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FADE;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FALL;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FOREGROUND;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.MODE;
@@ -111,6 +112,24 @@ public class BitSequenceRenderingTest {
         Capture c = render(CharacterMode.EXACT, "👩‍👩‍👧‍👧éZ");
         assertEquals(Arrays.asList("Z", "é", "👩‍👩‍👧‍👧"), c.symbols);
         assertEquals(Arrays.asList(80, 160, 240), c.alpha);
+    }
+
+    @Test
+    public void fadeSpeedShapesOnlyTheTrailInRandomAndExactModes() {
+        prefs.edit().putBoolean(DEPTH, false).putInt(BITS, 4).apply();
+        for (CharacterMode mode : new CharacterMode[] {CharacterMode.RANDOM, CharacterMode.EXACT}) {
+            prefs.edit().putInt(FADE, 25).apply();
+            Capture slow = render(mode, "ABCD");
+            prefs.edit().putInt(FADE, 100).apply();
+            Capture normal = render(mode, "ABCD");
+            prefs.edit().putInt(FADE, 150).apply();
+            Capture fast = render(mode, "ABCD");
+            assertEquals(Arrays.asList(170, 202, 223, 240), slow.alpha);
+            assertEquals(Arrays.asList(60, 120, 180, 240), normal.alpha);
+            assertEquals(Arrays.asList(30, 85, 156, 240), fast.alpha);
+            assertEquals(slow.symbols, fast.symbols);
+            assertEquals(slow.baselines, fast.baselines);
+        }
     }
 
     @Test

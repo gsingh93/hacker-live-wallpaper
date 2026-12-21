@@ -10,4 +10,7 @@
     <integer name="max_size">100</integer>
     <integer name="min_speed">50</integer>
     <integer name="max_speed">200</integer>
+    <integer name="default_fade_speed">100</integer>
+    <integer name="min_fade_speed">25</integer>
+    <integer name="max_fade_speed">150</integer>
 </resources>

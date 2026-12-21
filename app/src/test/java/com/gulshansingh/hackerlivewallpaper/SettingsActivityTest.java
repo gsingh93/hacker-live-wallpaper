@@ -5,6 +5,7 @@ import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.BI
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.CHANGE;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.CHARACTERS;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.DEPTH;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FADE;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FALL;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FOREGROUND;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.MODE;
@@ -174,6 +175,22 @@ public class SettingsActivityTest {
     }
 
     @Test
+    public void fadeSpeedSurvivesRotationAndResetsInPlace() {
+        start();
+        SeekBarPreference fade = screen().findPreference(FADE);
+        assertEquals(25, fade.getMin());
+        assertEquals(150, fade.getMax());
+        assertEquals(100, fade.getValue());
+        fade.setValue(37);
+        rotate();
+        assertEquals(37, read(context).fadeSpeed());
+        fade = screen().findPreference(FADE);
+        assertEquals(37, fade.getValue());
+        reset(controller.get());
+        assertEquals(100, fade.getValue());
+    }
+
+    @Test
     public void resetInPlace() {
         prefs.edit()
                 .putInt(SIZE, 90)
@@ -208,6 +225,7 @@ public class SettingsActivityTest {
         assertEquals(mode != CharacterMode.EXACT, screen().findPreference(BITS).isEnabled());
         assertEquals(mode != CharacterMode.EXACT, screen().findPreference(CHANGE).isEnabled());
         assertTrue(screen().findPreference(FALL).isEnabled());
+        assertTrue(screen().findPreference(FADE).isEnabled());
     }
 
     @Test
@@ -718,6 +736,7 @@ public class SettingsActivityTest {
                         48,
                         75,
                         120,
+                        100,
                         0xff123456,
                         0xff654321,
                         false),
@@ -729,7 +748,9 @@ public class SettingsActivityTest {
         assertEquals("XYZ", input().getText().toString());
         dialog().cancel();
         idle();
-        assertEquals(before, prefs.getAll());
+        var upgraded = new java.util.HashMap<String, Object>(before);
+        upgraded.put(FADE, 100);
+        assertEquals(upgraded, prefs.getAll());
     }
 
     @Test
@@ -834,7 +855,7 @@ public class SettingsActivityTest {
         start();
         for (String key :
                 new String[] {
-                    PICKER, BITS, SIZE, FALL, CHANGE, CHARACTERS, FOREGROUND, BACKGROUND, DEPTH
+                    PICKER, BITS, SIZE, FALL, CHANGE, FADE, CHARACTERS, FOREGROUND, BACKGROUND, DEPTH
                 }) {
             assertNotNull(key, screen().findPreference(key));
         }
