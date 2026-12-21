@@ -22,7 +22,7 @@ import java.util.concurrent.TimeUnit;
  * the bottom on each tick. Exact text keeps its order with the first grapheme at the bottom.
  * The column starts above its surface and resets after the last glyph passes the bottom.
  *
- * @author Gulshan Singh
+ * @author Violet Sorelle
  */
 public class BitSequence {
 
