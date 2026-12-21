@@ -115,8 +115,9 @@ public class BitSequenceStyleTest {
                     .putString(MODE, CharacterMode.RANDOM.id)
                     .putString(CharacterMode.RANDOM.key, text)
                     .apply();
-            BitSequence.configure(context);
-            assertEquals(CharacterMode.BINARY, read().mode());
+            BitSequence.Style style = new BitSequence.Style(read());
+            assertEquals(CharacterMode.BINARY, style.settings.mode());
+            assertEquals("01", style.settings.text());
         }
     }
 

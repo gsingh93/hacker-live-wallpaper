@@ -1,0 +1,244 @@
+package com.gulshansingh.hackerlivewallpaper;
+
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.BACKGROUND;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.BITS;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.DEPTH;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FALL;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.SIZE;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.read;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+import static org.robolectric.Shadows.shadowOf;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.os.Looper;
+import android.service.wallpaper.WallpaperService;
+import android.view.Choreographer;
+import android.view.SurfaceHolder;
+
+import androidx.preference.PreferenceManager;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowChoreographer;
+
+import java.lang.reflect.Proxy;
+import java.time.Duration;
+import java.util.Random;
+
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = {24, 33, 35, 36, 37})
+public class WallpaperAnimationTest {
+    private final Context context = RuntimeEnvironment.getApplication();
+    private final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+    private int delay;
+    private final WallpaperAnimation animation =
+            new WallpaperAnimation(
+                    new Random() {
+                        @Override
+                        public int nextInt(int bound) {
+                            return bound == 6000 ? delay : 0;
+                        }
+
+                        @Override
+                        public double nextDouble() {
+                            return 0;
+                        }
+                    });
+
+    private static class Surface extends Canvas {
+        int locks;
+        int posts;
+        int background;
+        float lastY;
+        boolean available = true;
+        final SurfaceHolder holder =
+                (SurfaceHolder)
+                        Proxy.newProxyInstance(
+                                SurfaceHolder.class.getClassLoader(),
+                                new Class<?>[] {SurfaceHolder.class},
+                                (proxy, method, args) -> {
+                                    switch (method.getName()) {
+                                        case "lockCanvas":
+                                            locks++;
+                                            return available ? this : null;
+                                        case "unlockCanvasAndPost":
+                                            assertEquals(this, args[0]);
+                                            posts++;
+                                            return null;
+                                        default:
+                                            throw new AssertionError(method.getName());
+                                    }
+                                });
+
+        @Override
+        public void drawColor(int color) {
+            background = color;
+        }
+
+        @Override
+        public void drawText(String text, float x, float y, Paint paint) {
+            lastY = y;
+        }
+    }
+
+    private final Surface surface = new Surface();
+
+    @Before
+    public void setUp() {
+        // Advance vsync with the test looper, never recursively while idling it.
+        ShadowChoreographer.setPaused(true);
+        ShadowChoreographer.setFrameDelay(Duration.ofMillis(16));
+        prefs.edit().clear().putBoolean(DEPTH, false).putInt(BITS, 1).apply();
+        animation.configure(read(context));
+    }
+
+    @After
+    public void release() {
+        animation.releaseSurface();
+    }
+
+    private void frame(long millis) {
+        // Deliver the posted callback at a deterministic display timestamp.
+        Choreographer.getInstance().removeFrameCallback(animation);
+        animation.doFrame(millis * 1_000_000L);
+    }
+
+    private void start() {
+        animation.resize(surface.holder, 1, 1000);
+        animation.setVisible(true);
+        frame(0);
+    }
+
+    @Test
+    public void highRefreshPacesDrawsWithoutLosingTravel() {
+        start();
+        for (int ms = 1; ms <= 1000; ms++) frame(ms);
+        assertEquals(61, surface.posts);
+        assertEquals(324f, surface.lastY, .001f);
+    }
+
+    @Test
+    public void fractionalMovementAccumulatesWithoutRepostingTheSamePixel() {
+        prefs.edit().putInt(SIZE, 10).putInt(FALL, 50).putBoolean(DEPTH, true).apply();
+        animation.configure(read(context));
+        start();
+        frame(17);
+        assertEquals(1, surface.posts);
+        frame(34);
+        assertEquals(2, surface.posts);
+        assertEquals(-8f + 20.48f * .034f, surface.lastY, .001f);
+    }
+
+    @Test
+    public void noRedrawWhileAllColumnsWaitAndNoCatchUpAfterStall() {
+        delay = 3000;
+        start();
+        frame(1000);
+        frame(2000);
+        frame(3000);
+        assertEquals(1, surface.posts);
+        frame(3100);
+        assertEquals(0, surface.lastY, .001f);
+        frame(603100);
+        assertEquals(3, surface.posts);
+        assertEquals(6, surface.lastY, .001f);
+    }
+
+    @Test
+    public void hideAndResumeDoNotAdvanceTheClockOrRebuildColumns() {
+        animation.setVisible(true);
+        frame(10);
+        assertEquals(0, surface.locks);
+        start();
+        frame(200);
+        assertEquals(36, surface.lastY, .001f);
+        animation.setVisible(false);
+        animation.redraw();
+        frame(50000);
+        assertEquals(2, surface.posts);
+        animation.setVisible(true);
+        frame(60000);
+        assertEquals(36, surface.lastY, .001f);
+        animation.configure(read(context));
+        animation.setVisible(true);
+        animation.resize(surface.holder, 1, 1000);
+        frame(60100);
+        assertEquals(72, surface.lastY, .001f);
+    }
+
+    @Test
+    public void missingCanvasRetriesAndSurfaceReplacementDropsOldFrames() {
+        surface.available = false;
+        start();
+        assertEquals(1, surface.locks);
+        assertEquals(0, surface.posts);
+        surface.available = true;
+        frame(100);
+        assertEquals(1, surface.posts);
+        animation.releaseSurface();
+        frame(500);
+        animation.redraw();
+        assertEquals(2, surface.locks);
+        Surface replacement = new Surface();
+        animation.resize(replacement.holder, 0, 0);
+        frame(1000);
+        assertEquals(0, replacement.locks);
+        animation.resize(replacement.holder, 1, 100);
+        frame(1100);
+        assertEquals(1, replacement.posts);
+        assertEquals(2, surface.locks);
+    }
+
+    @Test
+    public void liveAndPreviewReceiveChangesAndStopIndependently() {
+        var controller = Robolectric.buildService(HackerWallpaperService.class).create();
+        var coordinator = ((WallpaperApplication) context).settingsCoordinator();
+        var main = shadowOf(Looper.getMainLooper());
+        Surface other = new Surface();
+        try {
+            WallpaperService.Engine live = controller.get().onCreateEngine();
+            WallpaperService.Engine preview = controller.get().onCreateEngine();
+            live.onCreate(surface.holder);
+            preview.onCreate(other.holder);
+            live.onVisibilityChanged(true);
+            live.onSurfaceChanged(surface.holder, 0, 50, 500);
+            preview.onSurfaceChanged(other.holder, 0, 20, 100);
+            main.idleFor(Duration.ofMillis(50));
+            assertTrue(surface.posts > 0);
+            assertEquals(0, other.posts);
+            preview.onVisibilityChanged(true);
+            prefs.edit().putInt(BACKGROUND, 0xff123456).apply();
+            coordinator.applyIfChanged(read(context));
+            main.idleFor(Duration.ofMillis(50));
+            assertEquals(0xff123456, surface.background);
+            assertEquals(0xff123456, other.background);
+            preview.onSurfaceDestroyed(other.holder);
+            int lastPreview = other.locks;
+            live.onSurfaceRedrawNeeded(surface.holder);
+            live.onDestroy();
+            int lastLive = surface.locks;
+            prefs.edit().putInt(BACKGROUND, 0xff987654).apply();
+            coordinator.applyIfChanged(read(context));
+            main.idleFor(Duration.ofSeconds(7));
+            assertEquals(lastPreview, other.locks);
+            assertEquals(lastLive, surface.locks);
+            preview.onSurfaceChanged(other.holder, 0, 20, 100);
+            main.idleFor(Duration.ofMillis(50));
+            assertEquals(0xff987654, other.background);
+            preview.onDestroy();
+        } finally {
+            controller.destroy();
+        }
+    }
+}

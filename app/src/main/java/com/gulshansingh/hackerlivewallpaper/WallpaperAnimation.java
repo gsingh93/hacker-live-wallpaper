@@ -1,0 +1,141 @@
+package com.gulshansingh.hackerlivewallpaper;
+
+import android.graphics.Canvas;
+import android.view.Choreographer;
+import android.view.SurfaceHolder;
+
+import com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings;
+
+import java.util.Random;
+
+/** One display-synchronized clock per surface. All entry points run on the main thread. */
+final class WallpaperAnimation implements Choreographer.FrameCallback {
+    private static final long FRAME_NANOS = 1_000_000_000L / 60;
+    private static final long STALL_NANOS = 250_000_000L;
+
+    private final Choreographer choreographer = Choreographer.getInstance();
+    private final Random random;
+    private WallpaperSettings settings;
+    private SurfaceHolder holder;
+    private int width;
+    private int height;
+    private BitSequence[] columns;
+    private boolean visible;
+    private boolean pending;
+    private boolean dirty;
+    private long lastFrame = -1;
+    private long nextFrame;
+    private long idleNanos;
+
+    WallpaperAnimation(Random random) {
+        this.random = random;
+    }
+
+    void configure(WallpaperSettings settings) {
+        if (settings.equals(this.settings)) return;
+        this.settings = settings;
+        rebuild();
+    }
+
+    void resize(SurfaceHolder holder, int width, int height) {
+        if (this.holder == holder && this.width == width && this.height == height) return;
+        this.holder = holder;
+        this.width = width;
+        this.height = height;
+        rebuild();
+    }
+
+    private void rebuild() {
+        stopClock();
+        columns = null;
+        dirty = true;
+        if (visible) startClock();
+    }
+
+    void setVisible(boolean visible) {
+        if (this.visible == visible) return;
+        this.visible = visible;
+        if (visible) {
+            dirty = true;
+            startClock();
+        } else {
+            stopClock();
+        }
+    }
+
+    void releaseSurface() {
+        stopClock();
+        holder = null;
+        columns = null;
+    }
+
+    private void startClock() {
+        if (holder == null || width <= 0 || height <= 0 || settings == null) return;
+        if (columns == null) {
+            BitSequence.Style style = new BitSequence.Style(settings);
+            float columnWidth = Math.max(1f, style.columnWidth);
+            int count = Math.max(1, (int) (1.5 * width / columnWidth));
+            columns = new BitSequence[count];
+            for (int i = 0; i < count; i++) {
+                int x = (int) (i * columnWidth / 1.5);
+                columns[i] = new BitSequence(style, x, height, random);
+            }
+        }
+        postFrame(0);
+    }
+
+    private void postFrame(long delayMillis) {
+        if (pending) return;
+        pending = true;
+        choreographer.postFrameCallbackDelayed(this, delayMillis);
+    }
+
+    private void stopClock() {
+        if (pending) choreographer.removeFrameCallback(this);
+        pending = false;
+        lastFrame = -1;
+        idleNanos = 0;
+    }
+
+    @Override
+    public void doFrame(long frameTimeNanos) {
+        if (!pending) return;
+        pending = false;
+        if (!visible || columns == null) return;
+        // Keep a stable phase on high-refresh displays. A late frame never queues extra frames.
+        if (lastFrame >= 0 && frameTimeNanos < nextFrame) {
+            postFrame(0);
+            return;
+        }
+        long elapsed = lastFrame < 0 ? 0 : frameTimeNanos - lastFrame;
+        // Honor scheduled sleeps, but resume with just one frame after process suspension.
+        long step = elapsed > idleNanos + STALL_NANOS ? idleNanos + FRAME_NANOS : elapsed;
+        nextFrame =
+                lastFrame < 0 || frameTimeNanos - nextFrame >= FRAME_NANOS
+                        ? frameTimeNanos + FRAME_NANOS
+                        : nextFrame + FRAME_NANOS;
+        lastFrame = frameTimeNanos;
+        idleNanos = Long.MAX_VALUE;
+        for (BitSequence column : columns) {
+            dirty |= column.advance(step);
+            idleNanos = Math.min(idleNanos, column.delayNanos());
+        }
+        if (dirty) redraw();
+        // If every column is waiting offscreen, sleep until the first entrance.
+        postFrame(dirty ? 0 : idleNanos / 1_000_000L);
+    }
+
+    void redraw() {
+        if (!visible || columns == null) return;
+        dirty = true;
+        Canvas canvas = holder.lockCanvas();
+        if (canvas == null) return;
+        try {
+            canvas.drawColor(settings.background());
+            for (BitSequence column : columns) column.draw(canvas);
+            dirty = false;
+        } finally {
+            holder.unlockCanvasAndPost(canvas);
+        }
+    }
+}

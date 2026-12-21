@@ -83,19 +83,11 @@ public class SettingsActivityTest {
 
     private ActivityController<SettingsActivity> controller;
 
-    public static class RecordingActivity extends SettingsActivity {
-        int restarts;
-
-        @Override
-        protected void onCreate(android.os.Bundle state) {
-            setTheme(R.style.AppTheme);
-            super.onCreate(state);
-        }
-
-        @Override
-        void restartWallpaper() {
-            restarts++;
-        }
+    private List<WallpaperSettings> observeWallpaper() {
+        List<WallpaperSettings> updates = new ArrayList<>();
+        ((WallpaperApplication) context).settingsCoordinator().subscribe(updates::add);
+        updates.clear(); // Ignore the initial snapshot sent to a new engine.
+        return updates;
     }
 
     private void start() {
@@ -380,8 +372,9 @@ public class SettingsActivityTest {
 
     @Test
     public void twoWindowsRestoreSlider() {
-        try (var first = Robolectric.buildActivity(RecordingActivity.class).setup();
-                var other = Robolectric.buildActivity(RecordingActivity.class).setup()) {
+        var updates = observeWallpaper();
+        try (var first = Robolectric.buildActivity(SettingsActivity.class).setup();
+                var other = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             var second =
                     (SettingsActivity.SettingsFragment)
                             other.get()
@@ -394,29 +387,32 @@ public class SettingsActivityTest {
                                     .findFragmentById(R.id.fragment_container);
             second.<SeekBarPreference>findPreference(SIZE).setValue(60);
             other.pause();
-            assertEquals(1, other.get().restarts);
+            assertEquals(1, updates.size());
+            assertEquals(60, updates.get(0).textSize());
             assertEquals(60, original.<SeekBarPreference>findPreference(SIZE).getValue());
             original.<SeekBarPreference>findPreference(SIZE).setValue(36);
             assertEquals(36, prefs.getInt(SIZE, 0));
             first.pause();
-            assertEquals(1, first.get().restarts);
+            assertEquals(2, updates.size());
+            assertEquals(36, updates.get(1).textSize());
             first.resume();
             other.resume().pause();
-            assertEquals(1, other.get().restarts);
+            assertEquals(2, updates.size());
             other.resume();
         }
     }
 
     @Test
     public void pauseThenStop() {
-        try (var window = Robolectric.buildActivity(RecordingActivity.class).setup()) {
+        var updates = observeWallpaper();
+        try (var window = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             window.pause();
-            assertEquals(0, window.get().restarts);
+            assertEquals(0, updates.size());
             prefs.edit().putInt(SIZE, 45).apply();
             window.stop();
-            assertEquals(1, window.get().restarts);
+            assertEquals(1, updates.size());
             window.restart().start().resume().pause();
-            assertEquals(1, window.get().restarts);
+            assertEquals(1, updates.size());
             window.resume();
         }
     }

@@ -9,11 +9,8 @@ import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.MO
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.SIZE;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
-import static org.robolectric.util.ReflectionHelpers.callInstanceMethod;
-import static org.robolectric.util.ReflectionHelpers.getField;
-import static org.robolectric.util.ReflectionHelpers.getStaticField;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -23,6 +20,7 @@ import android.graphics.Paint;
 import androidx.preference.PreferenceManager;
 
 import com.gulshansingh.hackerlivewallpaper.settings.CharacterMode;
+import com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -34,6 +32,7 @@ import org.robolectric.annotation.Config;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Random;
 
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = {24, 33, 35, 36, 37})
@@ -67,10 +66,19 @@ public class BitSequenceRenderingTest {
 
     private Capture render(CharacterMode mode, String text) {
         prefs.edit().putString(MODE, mode.id).putString(mode.key, text).apply();
-        BitSequence.configure(context);
-        BitSequence seq = new BitSequence(0, 1000);
-        seq.pause();
+        return capture(column(50000, new Random(42)));
+    }
+
+    private BitSequence column(int height, Random random) {
+        BitSequence seq =
+                new BitSequence(
+                        new BitSequence.Style(WallpaperSettings.read(context)), 0, height, random);
+        seq.advance(seq.delayNanos());
         seq.y = 36;
+        return seq;
+    }
+
+    private Capture capture(BitSequence seq) {
         Capture capture = new Capture();
         seq.draw(capture);
         return capture;
@@ -78,8 +86,12 @@ public class BitSequenceRenderingTest {
 
     @Test
     public void exactTextKeepsSpacingColorAndDirectionRegardlessOfBitCount() {
-        prefs.edit().putBoolean(DEPTH, false).putInt(SIZE, 27).putInt(BITS, 1)
-                .putInt(FOREGROUND, 0xff1278ab).apply();
+        prefs.edit()
+                .putBoolean(DEPTH, false)
+                .putInt(SIZE, 27)
+                .putInt(BITS, 1)
+                .putInt(FOREGROUND, 0xff1278ab)
+                .apply();
         Capture c = render(CharacterMode.EXACT, "abc");
         assertEquals(Arrays.asList("c", "b", "a"), c.symbols);
         assertEquals(Arrays.asList(36f, 63f, 90f), c.baselines);
@@ -104,9 +116,12 @@ public class BitSequenceRenderingTest {
     @Test
     public void longAlpha() {
         Capture c = render(CharacterMode.EXACT, "x".repeat(1000));
-        assertEquals(1000, c.alpha.size());
-        for (int i = 0; i < 1000; i++)
-            assertEquals(Math.round((i + 1) * 240f / 1000), c.alpha.get(i).intValue());
+        List<Integer> expected = new ArrayList<>();
+        for (int i = 1; i <= 1000; i++) {
+            int alpha = Math.round(i * 240f / 1000);
+            if (alpha > 0) expected.add(alpha);
+        }
+        assertEquals(expected, c.alpha);
     }
 
     @Test
@@ -125,53 +140,131 @@ public class BitSequenceRenderingTest {
             assertTrue(symbol.equals("👩‍👩‍👧‍👧") || symbol.equals("é"));
     }
 
-    private float advance(BitSequence sequence, float start) {
-        synchronized (sequence) {
-            sequence.y = start;
-            callInstanceMethod(sequence, "tick");
-            sequence.pause();
-            return sequence.y;
-        }
-    }
-
     @Test
-    public void independentSpeed() {
+    public void independentSpeedEvenWithUnevenFrames() {
         for (int percent : new int[] {50, 100, 137, 200}) {
             prefs.edit().putBoolean(DEPTH, false).putInt(CHANGE, percent).apply();
-            BitSequence.configure(context);
-            int period = getStaticField(BitSequence.Style.class, "changeBitSpeed");
-            assertEquals(10000 / percent, period);
-            assertEquals(360f, advance(new BitSequence(0, 1000), 0) * 1000 / period, 0.001f);
+            BitSequence seq = column(1000, new Random(1));
+            for (int i = 0; i < 10; i++) {
+                seq.advance(17_000_000);
+                seq.advance(83_000_000);
+            }
+            assertEquals(396, seq.y, 0.0001);
         }
     }
 
     @Test
     public void fractionalSpeed() {
         prefs.edit().putBoolean(DEPTH, false).putInt(SIZE, 11).putInt(FALL, 55).apply();
-        BitSequence.configure(context);
-        assertEquals(6.05f, advance(new BitSequence(0, 1000), 0), 0.001f);
+        BitSequence seq = column(1000, new Random(1));
+        seq.advance(100_000_000);
+        assertEquals(42.05, seq.y, 0.0001);
+    }
+
+    private static class CountingRandom extends Random {
+        int changes;
+
+        @Override
+        public int nextInt(int bound) {
+            return bound == 6000 ? 500 : changes++ % bound;
+        }
+
+        @Override
+        public double nextDouble() {
+            return 0.5;
+        }
     }
 
     @Test
-    public void previewHeightIsLocal() {
+    public void everyPercentHasADistinctRateIndependentOfFallAndDepth() {
+        for (int percent = 50; percent <= 200; percent++) {
+            prefs.edit().putInt(CHANGE, percent).putInt(FALL, 175).putBoolean(DEPTH, true).apply();
+            CountingRandom random = new CountingRandom();
+            BitSequence seq = column(20000, random);
+            int initial = random.changes;
+            for (int i = 0; i < 100; i++) seq.advance(100_000_000);
+            assertEquals(percent, random.changes - initial);
+            assertEquals(36 + 6300 * Math.pow(.9, 4), seq.y, .001);
+        }
+    }
+
+    @Test
+    public void randomTrailAdvancesFromTopToBottomOnChangeBoundary() {
+        prefs.edit()
+                .putString(MODE, CharacterMode.RANDOM.id)
+                .putString(CharacterMode.RANDOM.key, "ABCD")
+                .putInt(BITS, 3)
+                .apply();
+        BitSequence seq = column(1000, new CountingRandom());
+        seq.advance(99_999_999);
+        assertEquals(Arrays.asList("A", "B", "C"), capture(seq).symbols);
+        seq.advance(1);
+        assertEquals(Arrays.asList("B", "C", "D"), capture(seq).symbols);
+        seq.advance(200_000_000);
+        assertEquals(Arrays.asList("D", "A", "B"), capture(seq).symbols);
+    }
+
+    @Test
+    public void previewCannotChangeLiveCharactersStyleOrResetHeight() {
+        prefs.edit().putBoolean(DEPTH, false).putInt(BITS, 2).apply();
+        BitSequence live = column(1000, new CountingRandom());
+        prefs.edit()
+                .putString(MODE, CharacterMode.EXACT.id)
+                .putString(CharacterMode.EXACT.key, "X")
+                .putInt(FOREGROUND, 0xff123456)
+                .putInt(SIZE, 11)
+                .apply();
+        BitSequence preview = column(100, new CountingRandom());
+        live.y = preview.y = 100;
+        live.advance(100_000_000);
+        preview.advance(100_000_000);
+        Capture c = capture(live);
+        assertEquals(Arrays.asList("1", "0"), c.symbols);
+        assertEquals(Arrays.asList(136f, 172f), c.baselines);
+        assertEquals(Arrays.asList(0xff00, 0xff00), c.colors);
+        assertEquals(Arrays.asList("X"), capture(preview).symbols);
+        preview.advance(200_000_000);
+        assertTrue(preview.y < 0);
+        assertEquals(136, live.y, 0);
+    }
+
+    @Test
+    public void longExactTextDrawsOnlyVisibleSliceWithOriginalFade() {
+        prefs.edit()
+                .putString(MODE, CharacterMode.EXACT.id)
+                .putString(CharacterMode.EXACT.key, "A" + "x".repeat(1023))
+                .putBoolean(DEPTH, false)
+                .apply();
+        BitSequence seq = column(360, new CountingRandom());
+        seq.y = 180 - 1023 * 36;
+        Capture tip = capture(seq);
+        assertTrue(tip.symbols.size() <= 10);
+        int last = tip.symbols.size() - 1;
+        assertEquals("A", tip.symbols.get(last));
+        assertEquals(240, tip.alpha.get(last).intValue());
+        seq.y = -512 * 36;
+        Capture middle = capture(seq);
+        assertTrue(middle.symbols.size() <= 16);
+        assertEquals(120, middle.alpha.get(middle.baselines.indexOf(0f)).intValue());
+    }
+
+    @Test
+    public void staggerWaitsBeforeMovingAndRestartsAfterTailLeaves() {
         prefs.edit().putBoolean(DEPTH, false).apply();
-        BitSequence.configure(context);
-        BitSequence live = new BitSequence(0, 1000);
-        BitSequence preview = new BitSequence(0, 100);
-        assertEquals(126f, advance(live, 90), 0f);
-        assertTrue(advance(preview, 90) < 0);
-    }
-
-    @Test
-    public void pausedResetStaysPaused() {
-        BitSequence.configure(context);
-        BitSequence seq = new BitSequence(0, 100);
-        seq.pause();
-        Object task = getField(seq, "future");
-        callInstanceMethod(seq, "reset");
-        assertSame(task, getField(seq, "future"));
-        float start = seq.y;
-        callInstanceMethod(seq, "tick");
-        assertEquals(start, seq.y, 0);
+        BitSequence seq =
+                new BitSequence(
+                        new BitSequence.Style(WallpaperSettings.read(context)),
+                        0,
+                        100,
+                        new CountingRandom());
+        assertEquals(500_000_000L, seq.delayNanos());
+        assertFalse(seq.advance(450_000_000));
+        assertTrue(capture(seq).symbols.isEmpty());
+        assertTrue(seq.advance(100_000_000));
+        assertEquals(-342, seq.y, .001);
+        seq.y = 100;
+        seq.advance(250_000_000);
+        assertEquals(500_000_000L, seq.delayNanos());
+        assertEquals(-360, seq.y, 0);
     }
 }
