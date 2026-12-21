@@ -53,11 +53,16 @@ jobs:
             fi
             sleep 2
           done
-          adb shell input keyevent KEYCODE_MENU
+          # Boot completion can precede the lock screen releasing window focus.
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          adb shell svc power stayon true
+          adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME
           if ! ./gradlew --no-daemon :app:connectedDebugAndroidTest; then
             # The Gradle summary links to an HTML report on the temporary runner.
             find app/build/outputs/androidTest-results -name 'TEST-*.xml' \
               -print -exec head -c 32768 {} \; || true
+            adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp|mShowingLockscreen' || true
             adb logcat -d -s TestRunner AndroidJUnitRunner AndroidRuntime ActivityScenario | tail -n 150
             exit 1
           fi
