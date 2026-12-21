@@ -13,7 +13,7 @@ sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;36.0.0"
 
 Robolectric downloads Android runtimes for APIs 24, 26, 33, 35, 36 and 37 on the first run. No emulator is required. Open `app/build/reports/tests/testDebugUnitTest/index.html` and `app/build/reports/lint-results-debug.html` for details.
 
-GitHub Actions runs the settings smoke test on an Android 15 (API 35) emulator after the debug checks pass. The test opens the character dialog and verifies that it stays open when Android recreates the activity. To run it locally with a connected device or emulator (API 24 or newer), use `./gradlew :app:connectedDebugAndroidTest`.
+GitHub Actions runs settings and rendering tests on an Android 15 (API 35) emulator after the debug checks pass. They check dialog recreation and compare rendered pixels for the column fade and motion. To run them locally with a connected device or emulator (API 24 or newer), use `./gradlew :app:connectedDebugAndroidTest`.
 
 See [Wallpaper animation checks](docs/animation.md) for expected rendering, lifecycle checks and performance measurements to collect before changing the engine.
 

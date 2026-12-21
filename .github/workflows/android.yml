@@ -25,7 +25,7 @@ jobs:
 
       - name: Install the API 35 emulator image
         run: sdkmanager "emulator" "system-images;android-35;google_apis;x86_64"
-      - name: Run the settings smoke test on Android 15
+      - name: Run the settings and rendering tests on Android 15
         timeout-minutes: 15
         shell: bash
         run: |
