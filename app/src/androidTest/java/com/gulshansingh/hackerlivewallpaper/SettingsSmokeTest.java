@@ -2,6 +2,7 @@ package com.gulshansingh.hackerlivewallpaper;
 
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
+import static androidx.test.espresso.matcher.RootMatchers.isDialog;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
 
@@ -28,9 +29,15 @@ public class SettingsSmokeTest {
                                                 .findFragmentById(R.id.fragment_container);
                         screen.findPreference(CHARACTERS).performClick();
                     });
-            onView(withId(R.id.preference_character_set_name)).check(matches(isDisplayed()));
+            assertCharacterDialogVisible();
             scenario.recreate();
-            onView(withId(R.id.preference_character_set_name)).check(matches(isDisplayed()));
+            assertCharacterDialogVisible();
         }
+    }
+
+    private static void assertCharacterDialogVisible() {
+        onView(withId(R.id.preference_character_set_name))
+                .inRoot(isDialog())
+                .check(matches(isDisplayed()));
     }
 }
