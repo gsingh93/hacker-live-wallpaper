@@ -1,8 +1,6 @@
 package com.gulshansingh.hackerlivewallpaper;
 
-import android.content.Context;
 import android.graphics.BlurMaskFilter;
-import android.graphics.BlurMaskFilter.Blur;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 
@@ -10,234 +8,126 @@ import com.gulshansingh.hackerlivewallpaper.settings.CharacterMode;
 import com.gulshansingh.hackerlivewallpaper.settings.Graphemes;
 import com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings;
 
-import java.util.ArrayDeque;
 import java.util.Random;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.TimeUnit;
 
-/**
- * One falling column of graphemes. Random modes replace the top symbol with a new symbol at
- * the bottom on each tick. Exact text keeps its order with the first grapheme at the bottom.
- * The column starts above its surface and resets after the last glyph passes the bottom.
- *
- * @author Gulshan Singh
- */
-public class BitSequence {
+/** A single column, advanced and drawn only by its owning wallpaper engine. */
+final class BitSequence {
+    // At 100%, a new symbol enters every 100 ms. Keep the fractional phase between frames.
+    private static final long CHANGE_UNITS = 100_000_000L * 100;
 
-    /** Mask for blurred text */
-    private static final BlurMaskFilter blurFilter = new BlurMaskFilter(3, Blur.NORMAL);
+    /** Computed once per surface configuration and shared only within that engine. */
+    static final class Style {
+        final WallpaperSettings settings;
+        final float columnWidth;
+        private final String[] symbols;
+        private final int[] alpha;
+        private final BlurMaskFilter blur = new BlurMaskFilter(3, BlurMaskFilter.Blur.NORMAL);
+        private final BlurMaskFilter slightBlur = new BlurMaskFilter(2, BlurMaskFilter.Blur.NORMAL);
 
-    /** Mask for slightly blurred text */
-    private static final BlurMaskFilter slightBlurFilter = new BlurMaskFilter(2, Blur.NORMAL);
-
-    /** Mask for regular text */
-    private static final BlurMaskFilter regularFilter = null;
-
-    /** Height of the surface that owns this column, in pixels. */
-    private final int height;
-
-    /** Graphemes in drawing order, from top to bottom. */
-    private final ArrayDeque<String> bits = new ArrayDeque<>();
-
-    /** A variable used for all operations needing random numbers */
-    private final Random r = new Random();
-
-    /** The scheduled operation for changing a bit and shifting downwards */
-    private ScheduledFuture<?> future;
-
-    /** Horizontal position in surface pixels. */
-    final float x;
-
-    float y;
-
-    /** True when the BitSequence should be paused */
-    private boolean pause = false;
-
-    private static final ScheduledExecutorService scheduler =
-            Executors.newSingleThreadScheduledExecutor();
-
-    /** The characters to use in the sequence */
-    private static volatile String[] symbols = null;
-
-    /** Describes the style of the sequence */
-    private final Style style = new Style();
-
-    private static volatile boolean isRandom = true;
-
-    public static class Style {
-        /** Milliseconds between character changes at 100% speed. */
-        private static final int DEFAULT_CHANGE_BIT_SPEED = 100;
-
-        /** The maximum alpha a bit can have */
-        private static final int MAX_ALPHA = 240;
-
-        private static int changeBitSpeed;
-        private static int numBits;
-        private static int color;
-        private static int defaultTextSize;
-        private static float defaultFallingSpeed;
-        private static boolean depthEnabled;
-
-        private static int initialY;
-
-        private int textSize;
-        private float fallingSpeed;
-        private BlurMaskFilter maskFilter;
-
-        private final Paint paint = new Paint();
-
-        private static void initParameters(WallpaperSettings settings) {
-            isRandom = settings.mode() != CharacterMode.EXACT;
+        Style(WallpaperSettings settings) {
+            this.settings = settings;
             symbols = Graphemes.split(settings.text());
-            numBits = isRandom ? settings.numBits() : symbols.length;
-            color = settings.foreground();
-            defaultTextSize = settings.textSize();
-            changeBitSpeed = DEFAULT_CHANGE_BIT_SPEED * 100 / settings.changeBitSpeed();
-            // Scale the displacement by the actual (integer) scheduler interval.
-            defaultFallingSpeed =
-                    defaultTextSize
-                            * settings.fallingSpeed()
-                            / 100f
-                            * changeBitSpeed
-                            / DEFAULT_CHANGE_BIT_SPEED;
-            depthEnabled = settings.depth();
-            initialY = -defaultTextSize * numBits;
-        }
-
-        public Style() {
-            paint.setColor(color);
-        }
-
-        public void createPaint() {
-            paint.setTextSize(textSize);
-            paint.setMaskFilter(maskFilter);
+            int length =
+                    settings.mode() == CharacterMode.EXACT ? symbols.length : settings.numBits();
+            alpha = new int[length];
+            for (int i = 0; i < length; i++) alpha[i] = Math.round(240f * (i + 1) / length);
+            Paint measure = new Paint();
+            measure.setTextSize(settings.textSize());
+            columnWidth = measure.measureText("0");
         }
     }
 
-    /** Reposition above the surface, choose depth and restart the timer if active. */
-    private synchronized void reset() {
-        y = Style.initialY;
-        setDepth();
-        style.createPaint();
-        if (!pause) scheduleThread();
-    }
+    private final Style style;
+    private final int x;
+    private final int height;
+    private final Random random;
+    private final Paint paint = new Paint();
+    // Random columns use a circular buffer. Exact columns index the shared text in reverse.
+    private final String[] trail;
+    private int first;
+    private long changePhase;
+    private long delayNanos;
+    private int spacing;
+    private double pixelsPerSecond;
+    private int margin;
+    double y;
 
-    /** Advance one step and reset once the top baseline passes the surface. */
-    private synchronized void tick() {
-        if (pause) return;
-        changeBit();
-        y += style.fallingSpeed;
-        if (y > height) reset();
-    }
-
-    private void setDepth() {
-        if (!Style.depthEnabled) {
-            style.maskFilter = regularFilter;
-            style.textSize = Style.defaultTextSize;
-            style.fallingSpeed = Style.defaultFallingSpeed;
-        } else {
-            double factor = r.nextDouble() * (1 - .8) + .8;
-            style.textSize = (int) Math.round(Style.defaultTextSize * factor);
-            style.fallingSpeed = (float) (Style.defaultFallingSpeed * Math.pow(factor, 4));
-
-            if (factor > .93) {
-                style.maskFilter = regularFilter;
-            } else if (factor <= .93 && factor >= .87) {
-                style.maskFilter = slightBlurFilter;
-            } else {
-                style.maskFilter = blurFilter;
-            }
-        }
-    }
-
-    /** Read the shared style and character set used to build columns. */
-    public static synchronized void configure(Context context) {
-        Style.initParameters(WallpaperSettings.read(context));
-    }
-
-    public BitSequence(int x, int height) {
-        this.height = height;
-        synchronized (BitSequence.class) {
-            for (int i = 0; i < Style.numBits; i++) {
-                if (isRandom) bits.add(getRandomBit(r));
-                else bits.addFirst(symbols[i]);
-            }
-        }
+    BitSequence(Style style, int x, int height, Random random) {
+        this.style = style;
         this.x = x;
+        this.height = height;
+        this.random = random;
+        paint.setColor(style.settings.foreground());
+        if (style.settings.mode() == CharacterMode.EXACT) {
+            trail = null;
+        } else {
+            trail = new String[style.alpha.length];
+            for (int i = 0; i < trail.length; i++) trail[i] = nextSymbol();
+        }
         reset();
     }
 
-    /** Pauses the BitSequence by cancelling the ScheduledFuture */
-    public synchronized void pause() {
-        if (!pause) {
-            if (future != null) {
-                future.cancel(false);
+    private String nextSymbol() {
+        return style.symbols[random.nextInt(style.symbols.length)];
+    }
+
+    private void reset() {
+        WallpaperSettings settings = style.settings;
+        delayNanos = random.nextInt(6000) * 1_000_000L;
+        double depth = settings.depth() ? 0.8 + random.nextDouble() * 0.2 : 1.0;
+        spacing = (int) Math.round(settings.textSize() * depth);
+        pixelsPerSecond = settings.textSize() * settings.fallingSpeed() / 10.0 * Math.pow(depth, 4);
+        paint.setTextSize(spacing);
+        paint.setMaskFilter(depth > .93 ? null : depth > .87 ? style.slightBlur : style.blur);
+        // Allow for glyph overhang, fallback fonts and the blur around the baseline.
+        margin = 2 * spacing + 9;
+        y = -spacing * style.alpha.length;
+        changePhase = 0;
+    }
+
+    long delayNanos() {
+        return delayNanos;
+    }
+
+    /** Returns true when the surface may need repainting, including when the tail leaves. */
+    boolean advance(long elapsedNanos) {
+        if (elapsedNanos <= delayNanos) {
+            delayNanos -= elapsedNanos;
+            return false;
+        }
+        elapsedNanos -= delayNanos;
+        delayNanos = 0;
+        long previousPixel = Math.round(y);
+        y += pixelsPerSecond * elapsedNanos / 1_000_000_000.0;
+        if (y > height + margin) {
+            reset();
+            return true;
+        }
+        boolean changed = previousPixel != Math.round(y);
+        if (trail != null) {
+            changePhase += elapsedNanos * style.settings.changeBitSpeed();
+            while (changePhase >= CHANGE_UNITS) {
+                changed = true;
+                changePhase -= CHANGE_UNITS;
+                trail[first] = nextSymbol();
+                first = (first + 1) % trail.length;
             }
-            pause = true;
         }
+        return changed;
     }
 
-    public void stop() {
-        pause();
-    }
-
-    /** Resume a falling column immediately or stagger its entrance near the top. */
-    public synchronized void unpause() {
-        if (pause) {
-            if (y <= Style.initialY + style.textSize || y > height) {
-                scheduleThread();
-            } else {
-                scheduleThread(0);
-            }
-            pause = false;
-        }
-    }
-
-    /** Stagger column starts by a random delay of less than six seconds. */
-    private void scheduleThread() {
-        scheduleThread(r.nextInt(6000));
-    }
-
-    /** Replace the periodic task. The initial delay is in milliseconds. */
-    private void scheduleThread(int delay) {
-        if (future != null) future.cancel(false);
-        future =
-                scheduler.scheduleAtFixedRate(
-                        this::tick, delay, Style.changeBitSpeed, TimeUnit.MILLISECONDS);
-    }
-
-    /** Advance the symbols in random modes. Exact text stays fixed. */
-    private synchronized void changeBit() {
-        if (isRandom) {
-            bits.removeFirst();
-            bits.addLast(getRandomBit(r));
-        }
-    }
-
-    /** Choose one complete grapheme from the configured character set. */
-    private String getRandomBit(Random r) {
-        String[] available = symbols;
-        return available[r.nextInt(available.length)];
-    }
-
-    /** Measure the digit zero at the configured text size for horizontal spacing. */
-    public static float getWidth() {
-        Paint paint = new Paint();
-        paint.setTextSize(Style.defaultTextSize);
-        return paint.measureText("0");
-    }
-
-    /** Draw from top to bottom, increasing opacity toward the leading glyph. */
-    public synchronized void draw(Canvas canvas) {
-        Paint paint = style.paint;
-        float bitY = y;
-        int index = 0;
-        for (String bit : bits) {
-            paint.setAlpha(Math.round(Style.MAX_ALPHA * (float) ++index / bits.size()));
-            canvas.drawText(bit, x, bitY, paint);
-            bitY += style.textSize;
+    void draw(Canvas canvas) {
+        if (delayNanos > 0) return;
+        int length = style.alpha.length;
+        // Keep the full-column indices so clipping never changes the fade or character order.
+        int start = Math.max(0, (int) Math.ceil((-margin - y) / spacing));
+        int end = Math.min(length, (int) Math.floor((height + margin - y) / spacing) + 1);
+        for (int i = start; i < end; i++) {
+            if (style.alpha[i] == 0) continue;
+            String symbol =
+                    trail == null ? style.symbols[length - 1 - i] : trail[(first + i) % length];
+            paint.setAlpha(style.alpha[i]);
+            canvas.drawText(symbol, x, (float) (y + i * spacing), paint);
         }
     }
 }

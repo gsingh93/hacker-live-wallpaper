@@ -69,12 +69,7 @@ public class SettingsActivity extends AppCompatActivity {
     }
 
     private void applyChanges() {
-        coordinator.applyIfChanged(read(this), this::restartWallpaper);
-    }
-
-    void restartWallpaper() {
-        BitSequence.configure(this);
-        HackerWallpaperService.reset();
+        coordinator.applyIfChanged(read(this));
     }
 
     @Override
