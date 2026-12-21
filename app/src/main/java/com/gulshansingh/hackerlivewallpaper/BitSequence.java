@@ -10,7 +10,11 @@ import com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings;
 
 import java.util.Random;
 
-/** A single column, advanced and drawn only by its owning wallpaper engine. */
+/**
+ * A single column, advanced and drawn only by its owning wallpaper engine.
+ *
+ * @author Violet Sorelle
+ */
 final class BitSequence {
     // At 100%, a new symbol enters every 100 ms. Keep the fractional phase between frames.
     private static final long CHANGE_UNITS = 100_000_000L * 100;
