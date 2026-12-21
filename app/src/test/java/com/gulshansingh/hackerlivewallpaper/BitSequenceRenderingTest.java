@@ -6,6 +6,7 @@ import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.DE
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FADE;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FALL;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FOREGROUND;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.HIGHLIGHT;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.MODE;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.SIZE;
 
@@ -15,7 +16,9 @@ import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Paint;
 
 import androidx.preference.PreferenceManager;
@@ -29,6 +32,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -55,10 +59,14 @@ public class BitSequenceRenderingTest {
 
         final List<Float> baselines = new ArrayList<>();
         final List<Integer> colors = new ArrayList<>();
+        final List<Float> sizes = new ArrayList<>();
+        final List<Boolean> bold = new ArrayList<>();
 
         @Override
         public void drawText(String text, float x, float y, Paint paint) {
             baselines.add(y);
+            sizes.add(paint.getTextSize());
+            bold.add(paint.isFakeBoldText());
             colors.add(paint.getColor() & 0xffffff);
             symbols.add(text);
             alpha.add(paint.getAlpha());
@@ -105,6 +113,70 @@ public class BitSequenceRenderingTest {
         Capture c = render(CharacterMode.RANDOM, "X");
         assertEquals(Arrays.asList("X"), c.symbols);
         assertEquals(Arrays.asList(240), c.alpha);
+    }
+
+    @Test
+    public void onlyTheLeadingGraphemeIsHighlightedInEveryMode() {
+        prefs.edit().putBoolean(DEPTH, false).putInt(BITS, 3).putInt(SIZE, 40).apply();
+        for (CharacterMode mode : CharacterMode.values()) {
+            prefs.edit().putBoolean(HIGHLIGHT, false).apply();
+            Capture normal = render(mode, "👩‍👩‍👧‍👧éZ");
+            prefs.edit().putBoolean(HIGHLIGHT, true).apply();
+            Capture lit = render(mode, "👩‍👩‍👧‍👧éZ");
+            assertEquals(normal.symbols, lit.symbols);
+            assertEquals(normal.baselines, lit.baselines);
+            assertEquals(normal.alpha, lit.alpha);
+            assertEquals(Arrays.asList(40f, 40f, 40f), normal.sizes);
+            assertEquals(Arrays.asList(40f, 40f, 44f), lit.sizes);
+            assertEquals(Arrays.asList(0x00ff00, 0x00ff00, 0x7fff7f), lit.colors);
+        }
+    }
+
+    @Test
+    @Config(sdk = 35)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void highlightedTipHasAWhiteHaloAndKeepsTheTrailGreen() {
+        prefs.edit()
+                .putBoolean(DEPTH, false)
+                .putBoolean(HIGHLIGHT, true)
+                .putInt(FADE, 150)
+                .putInt(SIZE, 48)
+                .putInt(BITS, 2)
+                .apply();
+        BitSequence seq = column(144, new Random(42));
+        seq.y = 48;
+        // Only native graphics implements Paint's fake-bold flag in Robolectric.
+        assertEquals(Arrays.asList(false, true), capture(seq).bold);
+        Bitmap bitmap = Bitmap.createBitmap(96, 144, Bitmap.Config.ARGB_8888);
+        bitmap.eraseColor(Color.BLACK);
+        seq.draw(new Canvas(bitmap));
+        int tail = 0;
+        boolean halo = false;
+        for (int y = 0; y < bitmap.getHeight(); y++) {
+            for (int x = 0; x < bitmap.getWidth(); x++) {
+                int pixel = bitmap.getPixel(x, y);
+                if (y < 40) {
+                    assertEquals(0, Color.red(pixel));
+                    tail = Math.max(tail, Color.green(pixel));
+                } else if (y > 48
+                        && Color.red(pixel) > 5
+                        && Color.red(pixel) == Color.green(pixel)) {
+                    halo = true;
+                }
+            }
+        }
+        assertEquals(85, tail, 2);
+        assertTrue(halo);
+    }
+
+    @Test
+    public void clippedTrailNeverGainsAReplacementHighlight() {
+        prefs.edit().putBoolean(HIGHLIGHT, true).putBoolean(DEPTH, false).putInt(BITS, 32).apply();
+        Capture clipped = capture(column(100, new Random(42)));
+        assertFalse(clipped.symbols.isEmpty());
+        for (int color : clipped.colors) assertEquals(0x00ff00, color);
+        prefs.edit().putInt(BITS, 1).apply();
+        assertEquals(Arrays.asList(0x7fff7f), capture(column(100, new Random(42))).colors);
     }
 
     @Test

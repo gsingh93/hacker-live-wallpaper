@@ -1,7 +1,7 @@
 # Wallpaper animation checks
 
 Compare 1.9.0 with 1.8.4 (commit `8ab555e`) at the same settings. The
-column style is preserved while movement now continues between symbol changes.
+default column style is preserved while movement continues between symbol changes.
 
 ## Timing and lifecycle
 
@@ -31,9 +31,13 @@ column style is preserved while movement now continues between symbol changes.
   adds the next one at the bottom.
 - Exact mode uses every grapheme once per column. For `A👩‍👩‍👧‍👧é`, the A leads at the
   bottom and the accented e trails at the top. The first character stays at the front.
-- A column fades toward its tail. For a column of length N, glyph i counting from
-  1 at the top has alpha `round(240 × i / N)`. The bottom glyph reaches 240 even
-  with 1,024 characters. Keep the selected RGB colors and opaque background.
+- **Fade Speed** adjusts opacity along the trail. For a column of length N,
+  glyph i counting from 1 at the top has alpha `round(240 × (i / N)^(speed / 100))`.
+  At 100% the original linear fade is unchanged. The leading glyph reaches 240
+  even with 1,024 characters. Movement and character timing are independent of fade.
+- **Highlight First Character** is off by default. When enabled, only the leading
+  glyph gets bold text, 10% larger size, a lighter tint and a white glow. Once
+  it leaves the screen, the remaining trail keeps its normal style.
 - With depth off, baseline spacing equals the configured text size in pixels.
   Horizontal spacing is about two thirds of the measured width of the digit zero.
   Depth makes more distant columns smaller, slower and blurrier. Keep the staggered
@@ -53,7 +57,11 @@ column style is preserved while movement now continues between symbol changes.
 3. Hide the wallpaper behind an opaque activity, turn the screen off and resume.
    Verify no drawing while hidden, no burst of catch-up work, and no duplicate
    updates after repeated surface creation and destruction.
-4. Run the README build, Robolectric suite, lint and connected tests. Keep
+4. In Matrix and exact text, compare Fade Speed at 25%, 100% and 150%. At 25%
+   the tail should stay brighter. At 150% it should dim faster. Toggle Highlight
+   First Character with depth on and off. Check a single glyph and a long column.
+   Reset to Defaults should restore the linear fade and turn the highlight off.
+5. Run the README build, Robolectric suite, lint and connected tests. Keep
    Android 7 support and confirm the wallpaper still appears in the system picker.
 
 ## Collecting comparable measurements
