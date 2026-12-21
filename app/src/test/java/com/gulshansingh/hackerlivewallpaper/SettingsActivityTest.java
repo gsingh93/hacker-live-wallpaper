@@ -206,13 +206,15 @@ public class SettingsActivityTest {
                                 : R.string.character_color_dialog_title),
                 screen().findPreference(FOREGROUND).getTitle());
         assertEquals(mode != CharacterMode.EXACT, screen().findPreference(BITS).isEnabled());
-        assertTrue(screen().findPreference(CHANGE).isEnabled());
+        assertEquals(mode != CharacterMode.EXACT, screen().findPreference(CHANGE).isEnabled());
+        assertTrue(screen().findPreference(FALL).isEnabled());
     }
 
     @Test
     public void modeLabelsFollowConfirmedSelectionAndReset() {
         start();
         assertModeLabels(CharacterMode.BINARY);
+        screen().<SeekBarPreference>findPreference(CHANGE).setValue(155);
         for (CharacterMode mode :
                 new CharacterMode[] {
                     CharacterMode.MATRIX, CharacterMode.RANDOM, CharacterMode.EXACT
@@ -223,7 +225,6 @@ public class SettingsActivityTest {
             confirm();
             assertModeLabels(mode);
         }
-        screen().<SeekBarPreference>findPreference(CHANGE).setValue(155);
         rotate();
         assertModeLabels(CharacterMode.EXACT);
         assertEquals(155, read(context).changeBitSpeed());
@@ -232,6 +233,11 @@ public class SettingsActivityTest {
         dialog().cancel();
         idle();
         assertModeLabels(CharacterMode.EXACT);
+        open(CHARACTERS);
+        select(CharacterMode.MATRIX);
+        confirm();
+        assertModeLabels(CharacterMode.MATRIX);
+        assertEquals(155, screen().<SeekBarPreference>findPreference(CHANGE).getValue());
         reset(controller.get());
         assertModeLabels(CharacterMode.BINARY);
     }
@@ -717,6 +723,7 @@ public class SettingsActivityTest {
                         false),
                 read(context));
         assertFalse(screen().findPreference(BITS).isEnabled());
+        assertFalse(screen().findPreference(CHANGE).isEnabled());
         open(CHARACTERS);
         select(CharacterMode.RANDOM);
         assertEquals("XYZ", input().getText().toString());

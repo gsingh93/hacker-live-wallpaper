@@ -163,9 +163,9 @@ public class SettingsActivity extends AppCompatActivity {
             bits.setValue(settings.numBits());
             this.<SeekBarPreference>findPreference(SIZE).setValue(settings.textSize());
             this.<SeekBarPreference>findPreference(FALL).setValue(settings.fallingSpeed());
-            // Exact text still moves on the character-change timer.
             SeekBarPreference change = findPreference(CHANGE);
             change.setTitle(mode.changeSpeedTitle());
+            change.setEnabled(mode != CharacterMode.EXACT);
             change.setValue(settings.changeBitSpeed());
             this.<CheckBoxPreference>findPreference(DEPTH).setChecked(settings.depth());
             this.<CharacterSetPreference>findPreference(CHARACTERS).showMode(mode);
