@@ -4,6 +4,7 @@ import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.BI
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.CHANGE;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.DEPTH;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FALL;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FOREGROUND;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.MODE;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.SIZE;
 
@@ -52,8 +53,13 @@ public class BitSequenceRenderingTest {
         final List<String> symbols = new ArrayList<>();
         final List<Integer> alpha = new ArrayList<>();
 
+        final List<Float> baselines = new ArrayList<>();
+        final List<Integer> colors = new ArrayList<>();
+
         @Override
         public void drawText(String text, float x, float y, Paint paint) {
+            baselines.add(y);
+            colors.add(paint.getColor() & 0xffffff);
             symbols.add(text);
             alpha.add(paint.getAlpha());
         }
@@ -64,9 +70,28 @@ public class BitSequenceRenderingTest {
         BitSequence.configure(context);
         BitSequence seq = new BitSequence(0, 1000);
         seq.pause();
+        seq.y = 36;
         Capture capture = new Capture();
         seq.draw(capture);
         return capture;
+    }
+
+    @Test
+    public void exactTextKeepsSpacingColorAndDirectionRegardlessOfBitCount() {
+        prefs.edit().putBoolean(DEPTH, false).putInt(SIZE, 27).putInt(BITS, 1)
+                .putInt(FOREGROUND, 0xff1278ab).apply();
+        Capture c = render(CharacterMode.EXACT, "abc");
+        assertEquals(Arrays.asList("c", "b", "a"), c.symbols);
+        assertEquals(Arrays.asList(36f, 63f, 90f), c.baselines);
+        assertEquals(Arrays.asList(0x1278ab, 0x1278ab, 0x1278ab), c.colors);
+    }
+
+    @Test
+    public void singleSymbolIsAlwaysTheBrightTip() {
+        prefs.edit().putInt(BITS, 1).apply();
+        Capture c = render(CharacterMode.RANDOM, "X");
+        assertEquals(Arrays.asList("X"), c.symbols);
+        assertEquals(Arrays.asList(240), c.alpha);
     }
 
     @Test
