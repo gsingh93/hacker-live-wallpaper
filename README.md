@@ -37,6 +37,6 @@ unzip -tq "$apk"
 "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk"
 ```
 
-Before a future release, verify the proposed version code 14 and version name 1.8.3 against the app's Google Play history.
+Before uploading a new build, check that its version code is higher than every previous upload in Google Play Console, including internal testing releases.
 
 [MIT license](LICENSE)

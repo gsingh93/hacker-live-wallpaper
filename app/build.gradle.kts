@@ -10,8 +10,8 @@ android {
         applicationId = "com.gulshansingh.hackerlivewallpaper"
         minSdk = 24
         targetSdk = 37
-        versionCode = 14
-        versionName = "1.8.3"
+        versionCode = 15
+        versionName = "1.8.4"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
