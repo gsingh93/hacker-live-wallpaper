@@ -168,6 +168,20 @@ public class SettingsActivityTest {
     }
 
     @Test
+    public void bitCountAllows32AndPreservesThePreviousMaximum() {
+        prefs.edit().putInt(BITS, 15).apply();
+        start();
+        SeekBarPreference count = screen().findPreference(BITS);
+        assertEquals(15, count.getValue());
+        assertEquals(32, count.getMax());
+        count.setValue(32);
+        rotate();
+        assertEquals(32, read(context).numBits());
+        reset(controller.get());
+        assertEquals(10, read(context).numBits());
+    }
+
+    @Test
     public void resetInPlace() {
         prefs.edit()
                 .putInt(SIZE, 90)

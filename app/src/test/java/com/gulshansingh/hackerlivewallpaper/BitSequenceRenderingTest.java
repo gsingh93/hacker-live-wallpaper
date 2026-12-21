@@ -1,5 +1,6 @@
 package com.gulshansingh.hackerlivewallpaper;
 
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.BITS;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.CHANGE;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.DEPTH;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FALL;
@@ -81,6 +82,14 @@ public class BitSequenceRenderingTest {
         assertEquals(1000, c.alpha.size());
         for (int i = 0; i < 1000; i++)
             assertEquals(Math.round((i + 1) * 240f / 1000), c.alpha.get(i).intValue());
+    }
+
+    @Test
+    public void randomColumnsClampAt32WithFullBrightnessAtTheTip() {
+        prefs.edit().putInt(BITS, 33).apply();
+        Capture c = render(CharacterMode.RANDOM, "AB");
+        assertEquals(32, c.symbols.size());
+        assertEquals(240, c.alpha.get(31).intValue());
     }
 
     @Test
