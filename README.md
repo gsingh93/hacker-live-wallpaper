@@ -6,7 +6,8 @@ Falling columns of binary digits, katakana or custom text for Android 7.0 and ne
 
 **Fade Speed** ranges from 25% to 150%. A lower value keeps more of each trail
 bright. The default 100% preserves the original fade. **Highlight First Character**
-adds a soft white glow to the leading character of each column and is off by default.
+brightens the leading character and adds a soft glow tinted with the selected
+color. The highlight is off by default.
 Both controls work in all four character modes, including exact text.
 
 ## Build and test
