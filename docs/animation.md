@@ -22,8 +22,10 @@ default column style is preserved while movement continues between symbol change
   releases them and engine destruction also removes the settings listener.
 - Frames with no pixel or character changes need no canvas. If every column
   is waiting, the next callback waits for the earliest entrance. Long exact
-  trails share text and opacity values and draw only the visible range plus
-  a margin for glyphs and blur.
+  trails share text and opacity values. At 64 or more graphemes and text size
+  24 or smaller, each engine records 32-glyph sections as they enter view.
+  Columns with the same size and blur reuse those sections. The cache is
+  released with the columns when settings or surface dimensions change.
 
 ## Appearance to preserve
 

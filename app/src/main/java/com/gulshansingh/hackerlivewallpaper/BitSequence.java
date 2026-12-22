@@ -4,6 +4,8 @@ import android.graphics.BlurMaskFilter;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Picture;
+import android.util.SparseArray;
 
 import androidx.core.graphics.ColorUtils;
 
@@ -21,6 +23,7 @@ import java.util.Random;
 final class BitSequence {
     // Keep even the faintest exact-text glyph at about 5% opacity.
     private static final int MIN_EXACT_ALPHA = 12;
+    private static final int SECTION_SIZE = 32;
 
     // At 100%, a new symbol enters every 100 ms. Keep the fractional phase between frames.
     private static final long CHANGE_UNITS = 100_000_000L * 100;
@@ -31,6 +34,7 @@ final class BitSequence {
         final float columnWidth;
         private final String[] symbols;
         private final int[] alpha;
+        private final SparseArray<Picture[]> sections;
         private final BlurMaskFilter blur = new BlurMaskFilter(3, BlurMaskFilter.Blur.NORMAL);
         private final BlurMaskFilter slightBlur = new BlurMaskFilter(2, BlurMaskFilter.Blur.NORMAL);
 
@@ -39,6 +43,13 @@ final class BitSequence {
             symbols = Graphemes.split(settings.text());
             int length =
                     settings.mode() == CharacterMode.EXACT ? symbols.length : settings.numBits();
+            // Limit recording to dense exact text. Other modes draw directly as before.
+            sections =
+                    settings.mode() == CharacterMode.EXACT
+                                    && length >= 2 * SECTION_SIZE
+                                    && settings.textSize() <= 24
+                            ? new SparseArray<>()
+                            : null;
             alpha = new int[length];
             // Shape the trail once. Its tip stays bright and its length and timing never change.
             double exponent = settings.fadeSpeed() / 100.0;
@@ -57,6 +68,18 @@ final class BitSequence {
             measure.setTextSize(settings.textSize());
             columnWidth = measure.measureText("0");
         }
+
+        // Columns of the same size and blur can replay the same immutable drawing commands.
+        private Picture[] sectionsFor(int spacing, int blurLevel) {
+            if (sections == null) return null;
+            int key = spacing * 3 + blurLevel;
+            Picture[] result = sections.get(key);
+            if (result == null) {
+                result = new Picture[(alpha.length + SECTION_SIZE - 1) / SECTION_SIZE];
+                sections.put(key, result);
+            }
+            return result;
+        }
     }
 
     private final Style style;
@@ -67,6 +90,7 @@ final class BitSequence {
     private final Paint tipPaint;
     // Random columns use a circular buffer. Exact columns index the shared text in reverse.
     private final String[] trail;
+    private Picture[] sections;
     private int first;
     private long changePhase;
     private long delayNanos;
@@ -106,7 +130,9 @@ final class BitSequence {
         spacing = (int) Math.round(settings.textSize() * depth);
         pixelsPerSecond = settings.textSize() * settings.fallingSpeed() / 10.0 * Math.pow(depth, 4);
         paint.setTextSize(spacing);
-        paint.setMaskFilter(depth > .93 ? null : depth > .87 ? style.slightBlur : style.blur);
+        int blurLevel = depth > .93 ? 0 : depth > .87 ? 1 : 2;
+        paint.setMaskFilter(blurLevel == 0 ? null : blurLevel == 1 ? style.slightBlur : style.blur);
+        sections = style.sectionsFor(spacing, blurLevel);
         if (tipPaint != null) {
             tipPaint.setTextSize(spacing * 1.1f);
             tipPaint.setMaskFilter(paint.getMaskFilter());
@@ -155,12 +181,42 @@ final class BitSequence {
         // Keep the full-column indices so clipping never changes the fade or character order.
         int start = Math.max(0, (int) Math.ceil((-margin - y) / spacing));
         int end = Math.min(length, (int) Math.floor((height + margin - y) / spacing) + 1);
+        if (sections == null) {
+            drawRange(canvas, start, end, x, y);
+            return;
+        }
+        for (int first = start - start % SECTION_SIZE; first < end; first += SECTION_SIZE) {
+            int index = first / SECTION_SIZE;
+            Picture section = sections[index];
+            if (section == null) {
+                // Record lazily as the section enters the surface. Preserve overhang and glow.
+                section = new Picture();
+                Canvas recording =
+                        section.beginRecording(3 * margin, SECTION_SIZE * spacing + 2 * margin);
+                drawRange(
+                        recording,
+                        first,
+                        Math.min(first + SECTION_SIZE, length),
+                        margin,
+                        margin - first * spacing);
+                section.endRecording();
+                sections[index] = section;
+            }
+            int save = canvas.save();
+            canvas.translate(x - margin, (float) (y + first * spacing - margin));
+            canvas.drawPicture(section);
+            canvas.restoreToCount(save);
+        }
+    }
+
+    private void drawRange(Canvas canvas, int start, int end, int left, double top) {
+        int length = style.alpha.length;
         for (int i = start; i < end; i++) {
             String symbol =
                     trail == null ? style.symbols[length - 1 - i] : trail[(first + i) % length];
             Paint glyph = tipPaint != null && i == length - 1 ? tipPaint : paint;
             glyph.setAlpha(style.alpha[i]);
-            canvas.drawText(symbol, x, (float) (y + i * spacing), glyph);
+            canvas.drawText(symbol, left, (float) (top + i * spacing), glyph);
         }
     }
 }
