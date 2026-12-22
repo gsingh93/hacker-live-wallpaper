@@ -14,7 +14,8 @@ default column style is preserved while movement continues between symbol change
 - Random columns independently accumulate fractional character changes at
   change speed percentage / 10 symbols per second. Exact text disables both
   the count and change speed controls and preserves their saved values.
-- Hidden engines cancel callbacks. On resume the first frame restores the
+- Hidden engines cancel callbacks. An explicit system redraw request can still
+  paint a single buffer before visibility. On resume the first frame restores the
   previous position. A display stall over 250 ms advances one nominal frame
   instead of replaying missed changes. Intentional stagger delays remain intact.
 - A surface resize or settings change rebuilds the columns. Surface destruction
@@ -55,7 +56,7 @@ default column style is preserved while movement continues between symbol change
    preview. The live columns should keep their characters, positions and style
    unless the user applies a settings change.
 3. Hide the wallpaper behind an opaque activity, turn the screen off and resume.
-   Verify no drawing while hidden, no burst of catch-up work, and no duplicate
+   Verify no animation while hidden, no burst of catch-up work, and no duplicate
    updates after repeated surface creation and destruction.
 4. In Matrix and exact text, compare Fade Speed at 25%, 100% and 150%. At 25%
    the tail should stay brighter. At 150% it should dim faster. Toggle Highlight

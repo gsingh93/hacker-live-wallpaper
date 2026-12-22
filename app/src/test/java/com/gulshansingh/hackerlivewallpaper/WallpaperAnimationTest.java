@@ -181,7 +181,6 @@ public class WallpaperAnimationTest {
         frame(200);
         assertEquals(36, surface.lastY, .001f);
         animation.setVisible(false);
-        animation.redraw();
         frame(50000);
         assertEquals(2, surface.posts);
         animation.setVisible(true);
@@ -192,6 +191,31 @@ public class WallpaperAnimationTest {
         animation.resize(surface.holder, 1, 1000);
         frame(60100);
         assertEquals(72, surface.lastY, .001f);
+    }
+
+    @Test
+    public void explicitRedrawBeforeVisibilityPostsOnceWithoutStartingTheClock() {
+        var controller = Robolectric.buildService(HackerWallpaperService.class).create();
+        var engine = controller.get().onCreateEngine();
+        try {
+            engine.onCreate(surface.holder);
+            engine.onSurfaceCreated(surface.holder);
+            engine.onSurfaceChanged(surface.holder, 0, 50, 500);
+            assertEquals(0, surface.locks);
+            engine.onSurfaceRedrawNeeded(surface.holder);
+            assertEquals(1, surface.posts);
+            assertEquals(0xff000000, surface.background);
+            engine.onVisibilityChanged(true);
+            engine.onVisibilityChanged(false);
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(7));
+            assertEquals(1, surface.locks);
+            engine.onSurfaceDestroyed(surface.holder);
+            engine.onSurfaceRedrawNeeded(surface.holder);
+            assertEquals(1, surface.locks);
+        } finally {
+            engine.onDestroy();
+            controller.destroy();
+        }
     }
 
     @Test
