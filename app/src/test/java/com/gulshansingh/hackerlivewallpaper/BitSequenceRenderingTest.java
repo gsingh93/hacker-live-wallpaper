@@ -210,9 +210,28 @@ public class BitSequenceRenderingTest {
         List<Integer> expected = new ArrayList<>();
         for (int i = 1; i <= 1000; i++) {
             int alpha = Math.round(i * 240f / 1000);
-            if (alpha > 0) expected.add(alpha);
+            expected.add(Math.max(12, alpha));
         }
         assertEquals(expected, c.alpha);
+    }
+
+    @Test
+    public void fastFadeKeepsTheOnlyVisibleGraphemeAndTheEntireLongestTrail() {
+        prefs.edit().putInt(FADE, 150).putBoolean(DEPTH, false).apply();
+        Capture sparse = render(CharacterMode.EXACT, " ".repeat(64) + "X");
+        assertEquals("X", sparse.symbols.get(0));
+        assertEquals(12, sparse.alpha.get(0).intValue());
+        Capture longest = render(CharacterMode.EXACT, "A" + "x".repeat(1022) + "Z");
+        assertEquals(1024, longest.symbols.size());
+        assertEquals("Z", longest.symbols.get(0));
+        assertEquals("A", longest.symbols.get(1023));
+        assertEquals(12, longest.alpha.get(0).intValue());
+        assertEquals(240, longest.alpha.get(1023).intValue());
+        for (int i = 1; i < longest.alpha.size(); i++) {
+            assertTrue(longest.alpha.get(i) >= longest.alpha.get(i - 1));
+        }
+        prefs.edit().putInt(BITS, 32).apply();
+        assertEquals(1, render(CharacterMode.RANDOM, "X").alpha.get(0).intValue());
     }
 
     @Test

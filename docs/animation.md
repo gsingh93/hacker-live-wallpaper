@@ -34,8 +34,9 @@ default column style is preserved while movement continues between symbol change
   bottom and the accented e trails at the top. The first character stays at the front.
 - **Fade Speed** adjusts opacity along the trail. For a column of length N,
   glyph i counting from 1 at the top has alpha `round(240 × (i / N)^(speed / 100))`.
-  At 100% the original linear fade is unchanged. The leading glyph reaches 240
-  even with 1,024 characters. Movement and character timing are independent of fade.
+  Exact text uses a minimum alpha of 12 so the last characters never disappear.
+  At 100% the fade is linear above this floor. The leading glyph reaches 240 even
+  with 1,024 characters. Movement and character timing are independent of fade.
 - **Highlight First Character** is off by default. When enabled, only the leading
   glyph gets bold text, 10% larger size, a lighter tint and a white glow. Once
   it leaves the screen, the remaining trail keeps its normal style.
