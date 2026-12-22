@@ -167,7 +167,7 @@ public class BitSequenceRenderingTest {
                 }
             }
         }
-        assertEquals(85, tail, 2);
+        assertEquals(42, tail, 2);
         assertTrue(halo);
     }
 
@@ -211,9 +211,24 @@ public class BitSequenceRenderingTest {
             Capture fast = render(mode, "ABCD");
             assertEquals(Arrays.asList(170, 202, 223, 240), slow.alpha);
             assertEquals(Arrays.asList(60, 120, 180, 240), normal.alpha);
-            assertEquals(Arrays.asList(30, 85, 156, 240), fast.alpha);
+            int tailAlpha = mode == CharacterMode.EXACT ? 12 : 7;
+            assertEquals(Arrays.asList(tailAlpha, 42, 116, 240), fast.alpha);
             assertEquals(slow.symbols, fast.symbols);
             assertEquals(slow.baselines, fast.baselines);
+        }
+    }
+
+    @Test
+    public void fadeSpeedHasMoreContrastAroundTheLinearDefault() {
+        prefs.edit().putInt(BITS, 10).putBoolean(HIGHLIGHT, true).apply();
+        int[] speeds = {25, 50, 75, 100, 125, 150};
+        int[] midpoints = {202, 182, 155, 120, 80, 42};
+        for (int i = 0; i < speeds.length; i++) {
+            prefs.edit().putInt(FADE, speeds[i]).apply();
+            Capture c = render(CharacterMode.RANDOM, "X");
+            assertEquals(midpoints[i], c.alpha.get(4).intValue());
+            assertEquals(240, c.alpha.get(9).intValue());
+            assertEquals(0xbfffbf, c.colors.get(9).intValue());
         }
     }
 

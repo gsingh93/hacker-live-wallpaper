@@ -35,10 +35,12 @@ default column style is preserved while movement continues between symbol change
 - Exact mode uses every grapheme once per column. For `A👩‍👩‍👧‍👧é`, the A leads at the
   bottom and the accented e trails at the top. The first character stays at the front.
 - **Fade Speed** adjusts opacity along the trail. For a column of length N,
-  glyph i counting from 1 at the top has alpha `round(240 × (i / N)^(speed / 100))`.
-  Exact text uses a minimum alpha of 12 so the last characters never disappear.
-  At 100% the fade is linear above this floor. The leading glyph reaches 240 even
-  with 1,024 characters. Movement and character timing are independent of fade.
+  glyph i counting from 1 at the top has alpha `round(240 × (i / N)^exponent)`,
+  where `exponent = 2^((speed - 100) / 37.5)`. The minimum alpha is 12 for exact
+  text and 1 for other modes. At 100% the fade is linear above this floor.
+  At 75%, 100% and 125%, the fifth glyph in a ten-character column has alpha
+  155, 120 and 80 respectively. The leading glyph always reaches 240.
+  Movement and character timing are independent of fade.
 - **Highlight First Character** is off by default. When enabled, only the leading
   glyph becomes bold. It keeps its normal size and spacing. The glyph mixes the
   selected color with 75% white and the glow mixes it with 25% white. Once the
@@ -62,9 +64,10 @@ default column style is preserved while movement continues between symbol change
 3. Hide the wallpaper behind an opaque activity, turn the screen off and resume.
    Verify no animation while hidden, no burst of catch-up work, and no duplicate
    updates after repeated surface creation and destruction.
-4. In Matrix and exact text, compare Fade Speed at 25%, 100% and 150%. At 25%
-   the tail should stay brighter. At 150% it should dim faster. Toggle Highlight
-   First Character with depth on and off. Check a single glyph and a long column.
+4. In Matrix and exact text, compare Fade Speed at 25%, 75%, 100%, 125%
+   and 150%. At 25% the tail should stay brighter. At 150% it should dim faster.
+   Toggle Highlight First Character with depth on and off. Check a single glyph
+   and a long column.
    Reset to Defaults should restore the linear fade and turn the highlight off.
 5. Run the README build, Robolectric suite, lint and connected tests. Keep
    Android 7 support and confirm the wallpaper still appears in the system picker.
