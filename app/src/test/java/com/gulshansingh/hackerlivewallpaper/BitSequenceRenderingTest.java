@@ -20,10 +20,12 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Picture;
 
 import androidx.preference.PreferenceManager;
 
 import com.gulshansingh.hackerlivewallpaper.settings.CharacterMode;
+import com.gulshansingh.hackerlivewallpaper.settings.Graphemes;
 import com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings;
 
 import org.junit.Before;
@@ -336,6 +338,96 @@ public class BitSequenceRenderingTest {
         preview.advance(200_000_000);
         assertTrue(preview.y < 0);
         assertEquals(136, live.y, 0);
+    }
+
+    @Test
+    @Config(sdk = 35)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void denseExactTextReusesVisibleSectionsBySizeAndBlur() {
+        prefs.edit()
+                .putString(MODE, CharacterMode.EXACT.id)
+                .putString(CharacterMode.EXACT.key, "X".repeat(1024))
+                .putInt(SIZE, 10)
+                .putBoolean(DEPTH, true)
+                .apply();
+        var style = new BitSequence.Style(WallpaperSettings.read(context));
+        class Sections extends Canvas {
+            final List<Picture> pictures = new ArrayList<>();
+
+            @Override
+            public void drawPicture(Picture picture) {
+                pictures.add(picture);
+            }
+
+            List<Picture> drawColumn(double depth) {
+                pictures.clear();
+                Random random =
+                        new Random(42) {
+                            @Override
+                            public double nextDouble() {
+                                return (depth - .8) / .2;
+                            }
+                        };
+                BitSequence seq = new BitSequence(style, 0, 2400, random);
+                seq.advance(seq.delayNanos());
+                seq.y = -5000;
+                seq.draw(this);
+                return new ArrayList<>(pictures);
+            }
+        }
+        Sections canvas = new Sections();
+        List<Picture> normal = canvas.drawColumn(.94);
+        assertFalse(normal.isEmpty());
+        assertTrue(normal.size() <= 11);
+        assertEquals(normal, canvas.drawColumn(.94));
+        // All three depths round to 9 px. Each blur must get its own recording.
+        List<Picture> slight = canvas.drawColumn(.90);
+        List<Picture> blurred = canvas.drawColumn(.86);
+        assertFalse(normal.contains(slight.get(0)));
+        assertFalse(slight.contains(blurred.get(0)));
+        assertEquals(blurred, canvas.drawColumn(.86));
+    }
+
+    @Test
+    @Config(sdk = 35)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void recordedSectionsMatchDirectTextAcrossBoundaries() {
+        String text = "X" + "Ag".repeat(32) + "é😄";
+        prefs.edit()
+                .putString(MODE, CharacterMode.EXACT.id)
+                .putString(CharacterMode.EXACT.key, text)
+                .putInt(SIZE, 16)
+                .putBoolean(DEPTH, false)
+                .putBoolean(HIGHLIGHT, true)
+                .apply();
+        String[] symbols = Graphemes.split(text);
+        var style = new BitSequence.Style(WallpaperSettings.read(context));
+        BitSequence seq = new BitSequence(style, 12, 420, new Random(42));
+        seq.advance(seq.delayNanos());
+        Bitmap actual = Bitmap.createBitmap(64, 420, Bitmap.Config.ARGB_8888);
+        Bitmap expected = Bitmap.createBitmap(64, 420, Bitmap.Config.ARGB_8888);
+        Canvas direct = new Canvas(expected);
+        Canvas recorded = new Canvas(actual);
+        for (float top : new float[] {22, -400.25f, -750, 22}) {
+            seq.y = top;
+            actual.eraseColor(Color.BLACK);
+            expected.eraseColor(Color.BLACK);
+            seq.draw(recorded);
+            Paint paint = new Paint();
+            paint.setColor(Color.GREEN);
+            paint.setTextSize(16);
+            for (int i = 0; i < symbols.length; i++) {
+                if (i == symbols.length - 1) {
+                    paint.setColor(0xff7fff7f);
+                    paint.setFakeBoldText(true);
+                    paint.setTextSize(16 * 1.1f);
+                    paint.setShadowLayer(16 * .12f, 0, 0, 0xb3ffffff);
+                }
+                paint.setAlpha(Math.max(12, Math.round(240f * (i + 1) / symbols.length)));
+                direct.drawText(symbols[symbols.length - 1 - i], 12, top + 16 * i, paint);
+            }
+            assertTrue("top=" + top, expected.sameAs(actual));
+        }
     }
 
     @Test

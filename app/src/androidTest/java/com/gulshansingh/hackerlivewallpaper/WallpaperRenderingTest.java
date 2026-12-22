@@ -6,6 +6,7 @@ import static org.junit.Assert.assertTrue;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
@@ -51,6 +52,45 @@ public class WallpaperRenderingTest {
         assertTrue(
                 Bitmap.createBitmap(first, 0, 0, 96, 120)
                         .sameAs(Bitmap.createBitmap(moved, 0, 24, 96, 120)));
+    }
+
+    @Test
+    public void denseExactTextKeepsItsFadeAtASectionBoundary() {
+        WallpaperSettings settings =
+                new WallpaperSettings(
+                        CharacterMode.EXACT,
+                        new String(new char[64]).replace('\0', 'X'),
+                        10,
+                        16,
+                        100,
+                        100,
+                        100,
+                        Color.GREEN,
+                        Color.BLACK,
+                        false,
+                        false);
+        BitSequence column =
+                new BitSequence(new BitSequence.Style(settings), 8, 144, new Random(42));
+        column.advance(column.delayNanos());
+        // The 32nd and 33rd baselines belong to different recordings.
+        column.y = 64 - 31 * 16;
+        Bitmap first = render(column);
+        Bitmap reference = Bitmap.createBitmap(96, 144, Bitmap.Config.ARGB_8888);
+        reference.eraseColor(Color.BLACK);
+        Canvas canvas = new Canvas(reference);
+        Paint paint = new Paint();
+        paint.setTextSize(16);
+        paint.setColor(Color.GREEN);
+        for (int i = 0; i < 64; i++) {
+            paint.setAlpha(Math.max(12, Math.round(240f * (i + 1) / 64)));
+            canvas.drawText("X", 8, (float) column.y + i * 16, paint);
+        }
+        assertTrue(reference.sameAs(first));
+        column.advance(100_000_000);
+        Bitmap moved = render(column);
+        assertTrue(
+                Bitmap.createBitmap(first, 0, 0, 96, 128)
+                        .sameAs(Bitmap.createBitmap(moved, 0, 16, 96, 128)));
     }
 
     private static Bitmap render(BitSequence column) {
