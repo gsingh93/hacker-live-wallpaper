@@ -72,7 +72,11 @@ final class WallpaperAnimation implements Choreographer.FrameCallback {
     }
 
     private void startClock() {
-        if (holder == null || width <= 0 || height <= 0 || settings == null) return;
+        if (ensureColumns()) postFrame(0);
+    }
+
+    private boolean ensureColumns() {
+        if (holder == null || width <= 0 || height <= 0 || settings == null) return false;
         if (columns == null) {
             BitSequence.Style style = new BitSequence.Style(settings);
             float columnWidth = Math.max(1f, style.columnWidth);
@@ -83,7 +87,7 @@ final class WallpaperAnimation implements Choreographer.FrameCallback {
                 columns[i] = new BitSequence(style, x, height, random);
             }
         }
-        postFrame(0);
+        return true;
     }
 
     private void postFrame(long delayMillis) {
@@ -127,8 +131,10 @@ final class WallpaperAnimation implements Choreographer.FrameCallback {
         postFrame(dirty ? 0 : idleNanos / 1_000_000L);
     }
 
+    // Android can request a synchronous first buffer before announcing visibility.
+    // A single redraw neither advances the columns nor starts the frame clock.
     void redraw() {
-        if (!visible || columns == null) return;
+        if (!ensureColumns()) return;
         dirty = true;
         Canvas canvas = holder.lockCanvas();
         if (canvas == null) return;
