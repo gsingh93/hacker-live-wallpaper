@@ -129,6 +129,23 @@ public class WallpaperAnimationTest {
     }
 
     @Test
+    public void alternatingEarlyVsyncsPreserveFrameRateAndTravel() {
+        for (int hz : new int[] {60, 90, 120}) {
+            for (long early : new long[] {1_000, 100_000}) {
+                int before = surface.posts;
+                start();
+                for (int i = 1; i <= 2 * hz; i++) {
+                    Choreographer.getInstance().removeFrameCallback(animation);
+                    animation.doFrame(Math.round(1e9 * i / hz) - (i % 2) * early);
+                }
+                assertEquals(before + 121, surface.posts);
+                assertEquals(684f, surface.lastY, .001f);
+                animation.releaseSurface();
+            }
+        }
+    }
+
+    @Test
     public void fractionalMovementAccumulatesWithoutRepostingTheSamePixel() {
         prefs.edit().putInt(SIZE, 10).putInt(FALL, 50).putBoolean(DEPTH, true).apply();
         animation.configure(read(context));
