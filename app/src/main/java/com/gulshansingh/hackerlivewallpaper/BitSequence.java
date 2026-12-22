@@ -19,6 +19,9 @@ import java.util.Random;
  * @author Violet Sorelle
  */
 final class BitSequence {
+    // Keep even the faintest exact-text glyph at about 5% opacity.
+    private static final int MIN_EXACT_ALPHA = 12;
+
     // At 100%, a new symbol enters every 100 ms. Keep the fractional phase between frames.
     private static final long CHANGE_UNITS = 100_000_000L * 100;
 
@@ -41,10 +44,14 @@ final class BitSequence {
             double exponent = settings.fadeSpeed() / 100.0;
             for (int i = 0; i < length; i++) {
                 double position = (i + 1.0) / length;
-                alpha[i] =
+                int opacity =
                         settings.fadeSpeed() == 100
                                 ? Math.round(240f * (i + 1) / length)
                                 : (int) Math.round(240 * Math.pow(position, exponent));
+                alpha[i] =
+                        settings.mode() == CharacterMode.EXACT
+                                ? Math.max(MIN_EXACT_ALPHA, opacity)
+                                : opacity;
             }
             Paint measure = new Paint();
             measure.setTextSize(settings.textSize());
@@ -149,7 +156,6 @@ final class BitSequence {
         int start = Math.max(0, (int) Math.ceil((-margin - y) / spacing));
         int end = Math.min(length, (int) Math.floor((height + margin - y) / spacing) + 1);
         for (int i = start; i < end; i++) {
-            if (style.alpha[i] == 0) continue;
             String symbol =
                     trail == null ? style.symbols[length - 1 - i] : trail[(first + i) % length];
             Paint glyph = tipPaint != null && i == length - 1 ? tipPaint : paint;
