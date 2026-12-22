@@ -11,6 +11,8 @@ import java.util.Random;
 /** One display-synchronized clock per surface. All entry points run on the main thread. */
 final class WallpaperAnimation implements Choreographer.FrameCallback {
     private static final long FRAME_NANOS = 1_000_000_000L / 60;
+    // Accept slightly early vsyncs without moving the nominal 60 Hz deadline.
+    private static final long VSYNC_TOLERANCE_NANOS = 500_000L;
     private static final long STALL_NANOS = 250_000_000L;
 
     private final Choreographer choreographer = Choreographer.getInstance();
@@ -103,7 +105,7 @@ final class WallpaperAnimation implements Choreographer.FrameCallback {
         pending = false;
         if (!visible || columns == null) return;
         // Keep a stable phase on high-refresh displays. A late frame never queues extra frames.
-        if (lastFrame >= 0 && frameTimeNanos < nextFrame) {
+        if (lastFrame >= 0 && frameTimeNanos < nextFrame - VSYNC_TOLERANCE_NANOS) {
             postFrame(0);
             return;
         }
