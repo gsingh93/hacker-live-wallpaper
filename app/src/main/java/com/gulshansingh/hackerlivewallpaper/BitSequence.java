@@ -57,17 +57,16 @@ final class BitSequence {
                             : null;
             alpha = new int[length];
             // Shape the trail once. Its tip stays bright and its length and timing never change.
-            double exponent = settings.fadeSpeed() / 100.0;
+            // Double the exponent every 37.5 points. This keeps 25% at 0.25 and 100% linear.
+            double exponent = Math.pow(2.0, (settings.fadeSpeed() - 100) / 37.5);
+            int minAlpha = settings.mode() == CharacterMode.EXACT ? MIN_EXACT_ALPHA : 1;
             for (int i = 0; i < length; i++) {
                 double position = (i + 1.0) / length;
                 int opacity =
                         settings.fadeSpeed() == 100
                                 ? Math.round(240f * (i + 1) / length)
                                 : (int) Math.round(240 * Math.pow(position, exponent));
-                alpha[i] =
-                        settings.mode() == CharacterMode.EXACT
-                                ? Math.max(MIN_EXACT_ALPHA, opacity)
-                                : opacity;
+                alpha[i] = Math.max(minAlpha, opacity);
             }
             Paint measure = new Paint();
             measure.setTextSize(settings.textSize());
