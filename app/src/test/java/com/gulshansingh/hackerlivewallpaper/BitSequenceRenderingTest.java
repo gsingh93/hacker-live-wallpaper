@@ -129,15 +129,15 @@ public class BitSequenceRenderingTest {
             assertEquals(normal.baselines, lit.baselines);
             assertEquals(normal.alpha, lit.alpha);
             assertEquals(Arrays.asList(40f, 40f, 40f), normal.sizes);
-            assertEquals(Arrays.asList(40f, 40f, 44f), lit.sizes);
-            assertEquals(Arrays.asList(0x00ff00, 0x00ff00, 0x7fff7f), lit.colors);
+            assertEquals(normal.sizes, lit.sizes);
+            assertEquals(Arrays.asList(0x00ff00, 0x00ff00, 0xbfffbf), lit.colors);
         }
     }
 
     @Test
     @Config(sdk = 35)
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    public void highlightedTipHasAWhiteHaloAndKeepsTheTrailGreen() {
+    public void highlightedTipHasATintedHaloAndKeepsTheTrailGreen() {
         prefs.edit()
                 .putBoolean(DEPTH, false)
                 .putBoolean(HIGHLIGHT, true)
@@ -162,7 +162,7 @@ public class BitSequenceRenderingTest {
                     tail = Math.max(tail, Color.green(pixel));
                 } else if (y > 48
                         && Color.red(pixel) > 5
-                        && Color.red(pixel) == Color.green(pixel)) {
+                        && Color.green(pixel) > 2 * Color.red(pixel)) {
                     halo = true;
                 }
             }
@@ -172,13 +172,24 @@ public class BitSequenceRenderingTest {
     }
 
     @Test
+    public void highlightFollowsTheSelectedColor() {
+        prefs.edit()
+                .putBoolean(HIGHLIGHT, true)
+                .putInt(FOREGROUND, Color.BLUE)
+                .putInt(BITS, 2)
+                .apply();
+        Capture lit = render(CharacterMode.RANDOM, "X");
+        assertEquals(Arrays.asList(0x0000ff, 0xbfbfff), lit.colors);
+    }
+
+    @Test
     public void clippedTrailNeverGainsAReplacementHighlight() {
         prefs.edit().putBoolean(HIGHLIGHT, true).putBoolean(DEPTH, false).putInt(BITS, 32).apply();
         Capture clipped = capture(column(100, new Random(42)));
         assertFalse(clipped.symbols.isEmpty());
         for (int color : clipped.colors) assertEquals(0x00ff00, color);
         prefs.edit().putInt(BITS, 1).apply();
-        assertEquals(Arrays.asList(0x7fff7f), capture(column(100, new Random(42))).colors);
+        assertEquals(Arrays.asList(0xbfffbf), capture(column(100, new Random(42))).colors);
     }
 
     @Test
@@ -418,10 +429,9 @@ public class BitSequenceRenderingTest {
             paint.setTextSize(16);
             for (int i = 0; i < symbols.length; i++) {
                 if (i == symbols.length - 1) {
-                    paint.setColor(0xff7fff7f);
+                    paint.setColor(0xffbfffbf);
                     paint.setFakeBoldText(true);
-                    paint.setTextSize(16 * 1.1f);
-                    paint.setShadowLayer(16 * .12f, 0, 0, 0xb3ffffff);
+                    paint.setShadowLayer(16 * .12f, 0, 0, 0xb33fff3f);
                 }
                 paint.setAlpha(Math.max(12, Math.round(240f * (i + 1) / symbols.length)));
                 direct.drawText(symbols[symbols.length - 1 - i], 12, top + 16 * i, paint);

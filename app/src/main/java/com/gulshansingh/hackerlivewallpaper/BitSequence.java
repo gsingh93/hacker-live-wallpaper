@@ -34,12 +34,17 @@ final class BitSequence {
         final float columnWidth;
         private final String[] symbols;
         private final int[] alpha;
+        private final int tipColor;
+        private final int glowColor;
         private final SparseArray<Picture[]> sections;
         private final BlurMaskFilter blur = new BlurMaskFilter(3, BlurMaskFilter.Blur.NORMAL);
         private final BlurMaskFilter slightBlur = new BlurMaskFilter(2, BlurMaskFilter.Blur.NORMAL);
 
         Style(WallpaperSettings settings) {
             this.settings = settings;
+            tipColor = ColorUtils.blendARGB(settings.foreground(), Color.WHITE, .75f);
+            int tint = ColorUtils.blendARGB(settings.foreground(), Color.WHITE, .25f);
+            glowColor = ColorUtils.setAlphaComponent(tint, 0xb3);
             symbols = Graphemes.split(settings.text());
             int length =
                     settings.mode() == CharacterMode.EXACT ? symbols.length : settings.numBits();
@@ -107,7 +112,7 @@ final class BitSequence {
         paint.setColor(style.settings.foreground());
         tipPaint = style.settings.highlight() ? new Paint() : null;
         if (tipPaint != null) {
-            tipPaint.setColor(ColorUtils.blendARGB(style.settings.foreground(), Color.WHITE, .5f));
+            tipPaint.setColor(style.tipColor);
             tipPaint.setFakeBoldText(true);
         }
         if (style.settings.mode() == CharacterMode.EXACT) {
@@ -134,9 +139,9 @@ final class BitSequence {
         paint.setMaskFilter(blurLevel == 0 ? null : blurLevel == 1 ? style.slightBlur : style.blur);
         sections = style.sectionsFor(spacing, blurLevel);
         if (tipPaint != null) {
-            tipPaint.setTextSize(spacing * 1.1f);
+            tipPaint.setTextSize(spacing);
             tipPaint.setMaskFilter(paint.getMaskFilter());
-            tipPaint.setShadowLayer(spacing * .12f, 0, 0, 0xb3ffffff);
+            tipPaint.setShadowLayer(spacing * .12f, 0, 0, style.glowColor);
         }
         // Allow for glyph overhang, fallback fonts and the blur around the baseline.
         margin = 2 * spacing + 9;

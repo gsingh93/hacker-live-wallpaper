@@ -40,8 +40,9 @@ default column style is preserved while movement continues between symbol change
   At 100% the fade is linear above this floor. The leading glyph reaches 240 even
   with 1,024 characters. Movement and character timing are independent of fade.
 - **Highlight First Character** is off by default. When enabled, only the leading
-  glyph gets bold text, 10% larger size, a lighter tint and a white glow. Once
-  it leaves the screen, the remaining trail keeps its normal style.
+  glyph becomes bold. It keeps its normal size and spacing. The glyph mixes the
+  selected color with 75% white and the glow mixes it with 25% white. Once the
+  glyph leaves the screen, the remaining trail keeps its normal style.
 - With depth off, baseline spacing equals the configured text size in pixels.
   Horizontal spacing is about two thirds of the measured width of the digit zero.
   Depth makes more distant columns smaller, slower and blurrier. Keep the staggered
