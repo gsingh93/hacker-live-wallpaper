@@ -98,7 +98,7 @@ Check that the version code in `app/build.gradle.kts` is higher than every
 previous upload in Play Console, including internal tests.
 
 ```sh
-./gradlew --no-daemon :app:lintRelease :app:bundleRelease
+./gradlew --no-daemon :app:verifyReleaseNotices :app:lintRelease :app:bundleRelease
 ```
 
 Gradle writes the unsigned bundle to `app/build/outputs/bundle/release/app-release.aab`.
@@ -122,7 +122,15 @@ The app comes without warranty. Earlier versions distributed under the MIT
 license remain available under those terms. The Gradle wrapper and third-party
 libraries retain their own licenses.
 
-For each binary release, publish the corresponding source at no charge.
+In Settings, open **⋮ → Open source licenses** to read the GPL or choose
+**Libraries** for the [third-party notices](app/src/main/assets/licenses/libraries.txt)
+and Apache license. **Source code** opens the build's Git revision on GitHub
+or the project page for builds from a source archive. When dependencies
+change, review their licenses and update the notices. The
+`verifyReleaseNotices` task checks the list against the release classpath.
+
+Build releases from a clean, public commit. For each binary release, publish
+the corresponding source at no charge.
 Include the exact app revision, build scripts, and sources for the bundled
 libraries, with their license and attribution notices. Link to the matching
 source archive from the Play listing and any other download page. Keep the

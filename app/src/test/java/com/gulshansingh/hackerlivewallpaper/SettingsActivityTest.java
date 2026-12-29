@@ -1227,6 +1227,53 @@ public class SettingsActivityTest {
         assertEquals(10, input().getSelectionEnd());
     }
 
+    private Dialog licenseDialog(String tag) {
+        return ((LicensesDialog)
+                        controller.get().getSupportFragmentManager().findFragmentByTag(tag))
+                .requireDialog();
+    }
+
+    @Test
+    public void licensesShowOfflineTermsAndNoticesAcrossRotation() {
+        start();
+        var before = prefs.getAll();
+        var menuItem = new RoboMenuItem(R.id.menu_licenses);
+        controller.get().onOptionsItemSelected(menuItem);
+        controller.get().onOptionsItemSelected(menuItem);
+        rotate();
+        Dialog appLicense = licenseDialog(LicensesDialog.TAG);
+        String terms = appLicense.<TextView>findViewById(android.R.id.message).getText().toString();
+        assertTrue(terms.contains("Violet Sorelle"));
+        assertTrue(terms.contains("GNU GENERAL PUBLIC LICENSE"));
+        assertTrue(terms.contains("Version 3, 29 June 2007"));
+        appLicense.findViewById(android.R.id.button2).performClick();
+        idle();
+        rotate();
+        Dialog libraries = licenseDialog(LicensesDialog.LIBRARIES);
+        String notices =
+                libraries.<TextView>findViewById(android.R.id.message).getText().toString();
+        assertTrue(notices.contains("androidx.appcompat:appcompat:"));
+        assertTrue(notices.contains("com.github.skydoves:colorpickerview:"));
+        assertTrue(notices.contains("Version 2.0, January 2004"));
+        libraries.findViewById(android.R.id.button1).performClick();
+        idle();
+        assertEquals(before, prefs.getAll());
+    }
+
+    @Test
+    public void licensesOpenProjectSourceOnRequest() {
+        start();
+        controller.get().onOptionsItemSelected(new RoboMenuItem(R.id.menu_licenses));
+        licenseDialog(LicensesDialog.TAG).findViewById(android.R.id.button3).performClick();
+        idle();
+        Intent intent = shadowOf(controller.get()).getNextStartedActivity();
+        assertEquals(Intent.ACTION_VIEW, intent.getAction());
+        assertTrue(
+                intent.getDataString()
+                        .matches(
+                                "https://github[.]com/gsingh93/hacker-live-wallpaper(/tree/[0-9a-f]{40})?"));
+    }
+
     @Test
     public void cancellingResetAfterRotationPreservesSettings() {
         prefs.edit().putInt(SIZE, 64).putString(MODE, CharacterMode.MATRIX.id).apply();

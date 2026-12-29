@@ -100,11 +100,20 @@ public class SettingsActivity extends AppCompatActivity {
 
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
-        if (item.getItemId() != R.id.menu_reset_to_defaults)
+        DialogFragment dialog;
+        String tag;
+        if (item.getItemId() == R.id.menu_reset_to_defaults) {
+            dialog = new ResetDialog();
+            tag = ResetDialog.TAG;
+        } else if (item.getItemId() == R.id.menu_licenses) {
+            dialog = new LicensesDialog();
+            tag = LicensesDialog.TAG;
+        } else {
             return super.onOptionsItemSelected(item);
+        }
         var manager = getSupportFragmentManager();
-        if (!manager.isStateSaved() && manager.findFragmentByTag(ResetDialog.TAG) == null)
-            new ResetDialog().showNow(manager, ResetDialog.TAG);
+        if (!manager.isStateSaved() && manager.findFragmentByTag(tag) == null)
+            dialog.showNow(manager, tag);
         return true;
     }
 

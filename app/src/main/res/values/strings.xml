@@ -3,6 +3,11 @@
     <string name="app_name">Hacker Live Wallpaper</string>
     <string name="hacker_wp_desc">Sequences of randomly generated bits streaming down the screen to make any hacker feel at home.</string>
     <string name="menu_reset_to_defaults">Reset to Defaults</string>
+    <string name="menu_licenses">Open source licenses</string>
+    <string name="license_summary">Copyright © 2013 Violet Sorelle\n\nYou may redistribute and modify Hacker Live Wallpaper under the GNU General Public License, version 3 only. This app comes without warranty.</string>
+    <string name="license_libraries">Libraries</string>
+    <string name="license_source">Source code</string>
+    <string name="license_unavailable">Unable to load the license text.</string>
     <string name="reset_message">Switch to Binary and restore all default settings? Your saved custom characters and exact text will be kept.</string>
     <string name="reset_action">Reset</string>
     <string name="bit_color_dialog_title">Bit Color</string>

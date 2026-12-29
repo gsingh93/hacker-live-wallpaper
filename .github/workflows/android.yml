@@ -32,12 +32,18 @@ jobs:
           ./gradlew --no-daemon :app:testDebugUnitTest
           :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug
           :app:assembleBeta :app:lintBeta
-          :app:bundleRelease :app:lintRelease --continue
+          :app:bundleRelease :app:lintRelease :app:verifyReleaseNotices --continue
 
-      - name: Verify the release bundle includes the R8 mapping
-        run: >-
-          unzip -tq app/build/outputs/bundle/release/app-release.aab
-          BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map
+      - name: Verify the release mapping, licenses and source link
+        run: |
+          bundle=app/build/outputs/bundle/release/app-release.aab
+          unzip -tq "$bundle" BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map
+          unzip -p "$bundle" base/assets/licenses/GPL-3.0.txt | cmp - LICENSE
+          for file in Apache-2.0.txt libraries.txt; do
+            unzip -p "$bundle" "base/assets/licenses/$file" | cmp - "app/src/main/assets/licenses/$file"
+          done
+          test "$(unzip -p "$bundle" base/assets/licenses/source.txt)" = \
+            "https://github.com/gsingh93/hacker-live-wallpaper/tree/$GITHUB_SHA"
 
       - name: Install the API 35 emulator image
         run: sdkmanager "emulator" "system-images;android-35;google_apis;x86_64"
