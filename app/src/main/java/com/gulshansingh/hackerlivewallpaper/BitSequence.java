@@ -38,6 +38,7 @@ final class BitSequence {
         private final String[] symbols;
         private final int[] alpha;
         private final SparseArray<Paint[]> highlights;
+        private final boolean darkHighlight;
         private final SparseArray<Picture[]> sections;
         private final BlurMaskFilter blur = new BlurMaskFilter(3, BlurMaskFilter.Blur.NORMAL);
         private final BlurMaskFilter slightBlur = new BlurMaskFilter(2, BlurMaskFilter.Blur.NORMAL);
@@ -45,6 +46,11 @@ final class BitSequence {
         Style(WallpaperSettings settings) {
             this.settings = settings;
             highlights = settings.highlight() ? new SparseArray<>() : null;
+            // Keep the white glow on dark backgrounds, but give light backgrounds a dark tip.
+            darkHighlight =
+                    settings.highlight()
+                            && ColorUtils.calculateContrast(Color.WHITE, settings.background())
+                                    < 3.0;
             symbols = Graphemes.split(settings.text());
             int length =
                     settings.mode() == CharacterMode.EXACT ? symbols.length : settings.numBits();
@@ -75,13 +81,18 @@ final class BitSequence {
 
         // Only the first three characters glow. Tint the next two toward the user's color.
         private int highlightColor(int offset) {
-            return switch (offset) {
-                case 0 -> Color.WHITE;
-                case 1 -> 0xffc0c0c0;
-                case 2 -> 0xffb1b1b1;
-                case 3 -> ColorUtils.blendARGB(0xff9d9d9d, settings.foreground(), .133f);
-                default -> ColorUtils.blendARGB(0xff868686, settings.foreground(), .16f);
-            };
+            int shade =
+                    switch (offset) {
+                        case 0 -> 255;
+                        case 1 -> 192;
+                        case 2 -> 177;
+                        case 3 -> 157;
+                        default -> 134;
+                    };
+            if (darkHighlight) shade = 255 - shade;
+            int gray = Color.rgb(shade, shade, shade);
+            if (offset < 3) return gray;
+            return ColorUtils.blendARGB(gray, settings.foreground(), offset == 3 ? .133f : .16f);
         }
 
         // Each offset has a fixed opacity. Reuse the paints without mutating them during drawing.
@@ -98,7 +109,7 @@ final class BitSequence {
                 glyph.setAlpha(alpha[alpha.length - 1 - i]);
                 glyph.setFakeBoldText(i == 0);
                 if (i < GLOW_ALPHA.length) {
-                    int glow = ColorUtils.setAlphaComponent(Color.WHITE, GLOW_ALPHA[i]);
+                    int glow = ColorUtils.setAlphaComponent(highlightColor(0), GLOW_ALPHA[i]);
                     glyph.setShadowLayer(base.getTextSize() * .08f, 0, 0, glow);
                 }
                 result[i] = glyph;

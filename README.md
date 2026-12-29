@@ -15,7 +15,8 @@ frequency without changing the text.
 **Fade Speed** ranges from 25% to 150%. A lower value keeps more of each trail
 bright. The default 100% preserves the original fade.
 
-Turn on **Highlight Leading Characters** to brighten the front of each column.
+Turn on **Highlight Leading Characters** to emphasize the front of each column.
+The tip changes from white to black on light backgrounds to keep it visible.
 Use **Characters to Highlight** to choose 1–5 characters (default 5). The first
 three can glow, and the next two blend into your chosen color. Short columns
 use only the characters available. Turning highlighting off keeps your count.

@@ -197,6 +197,35 @@ public class BitSequenceRenderingTest {
     }
 
     @Test
+    @Config(sdk = 35)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void highlightStaysVisibleOnWhiteEvenWithJustOneBit() {
+        prefs.edit()
+                .putBoolean(DEPTH, false)
+                .putInt(FOREGROUND, Color.BLACK)
+                .putInt(WallpaperSettings.BACKGROUND, Color.WHITE)
+                .putBoolean(HIGHLIGHT, true)
+                .putInt(SIZE, 48)
+                .putInt(BITS, 1)
+                .apply();
+        BitSequence seq = column(144, new Random(42));
+        seq.y = 48;
+        Bitmap bitmap = Bitmap.createBitmap(96, 144, Bitmap.Config.ARGB_8888);
+        bitmap.eraseColor(Color.WHITE);
+        seq.draw(new Canvas(bitmap));
+        int darkest = 255;
+        for (int y = 0; y < bitmap.getHeight(); y++) {
+            for (int x = 0; x < bitmap.getWidth(); x++) {
+                darkest = Math.min(darkest, Color.green(bitmap.getPixel(x, y)));
+            }
+        }
+        assertTrue(darkest < 64);
+        assertEquals(
+                Arrays.asList(0x4e4e4e, 0x3f3f3f, 0x000000),
+                render(CharacterMode.EXACT, "ABC").colors);
+    }
+
+    @Test
     public void highlightFollowsTheSelectedColor() {
         prefs.edit()
                 .putBoolean(HIGHLIGHT, true)
