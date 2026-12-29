@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-package com.gulshansingh.hackerlivewallpaper;
+package app.hackerlivewallpaper;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
@@ -19,7 +19,10 @@ import android.service.wallpaper.WallpaperService;
 
 import androidx.preference.PreferenceManager;
 
-import com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings;
+import app.hackerlivewallpaper.settings.WallpaperSettings;
+
+import com.gulshansingh.hackerlivewallpaper.HackerWallpaperService;
+import com.gulshansingh.hackerlivewallpaper.SettingsActivity;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -43,6 +46,10 @@ public class HackerWallpaperServiceTest {
         assertEquals(Manifest.permission.BIND_WALLPAPER, resolved.serviceInfo.permission);
 
         WallpaperInfo info = new WallpaperInfo(context, resolved);
+        // Android stores these component names across Play updates.
+        String appId = context.getPackageName();
+        assertEquals(appId + ".HackerWallpaperService", info.getComponent().getClassName());
+        assertEquals(appId + ".SettingsActivity", info.getSettingsActivity());
         assertEquals(new ComponentName(context, HackerWallpaperService.class), info.getComponent());
         assertEquals(SettingsActivity.class.getName(), info.getSettingsActivity());
         assertTrue(

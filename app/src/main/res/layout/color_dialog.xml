@@ -54,7 +54,7 @@
             android:textAppearance="?android:attr/textAppearanceSmall"
             android:visibility="invisible" />
 
-        <com.gulshansingh.hackerlivewallpaper.settings.ColorControls
+        <app.hackerlivewallpaper.settings.ColorControls
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical">
@@ -70,6 +70,6 @@
                 android:contentDescription="@string/brightness"
                 android:layout_width="match_parent"
                 android:layout_height="48dp" />
-        </com.gulshansingh.hackerlivewallpaper.settings.ColorControls>
+        </app.hackerlivewallpaper.settings.ColorControls>
     </LinearLayout>
 </ScrollView>

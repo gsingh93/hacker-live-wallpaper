@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-package com.gulshansingh.hackerlivewallpaper.settings;
+package app.hackerlivewallpaper.settings;
 
 import android.app.Dialog;
 import android.content.SharedPreferences;
@@ -17,7 +17,8 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.DialogFragment;
 import androidx.preference.PreferenceManager;
 
-import com.gulshansingh.hackerlivewallpaper.R;
+import app.hackerlivewallpaper.R;
+
 import com.skydoves.colorpickerview.ColorPickerView;
 import com.skydoves.colorpickerview.listeners.ColorListener;
 

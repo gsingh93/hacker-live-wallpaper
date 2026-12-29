@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-package com.gulshansingh.hackerlivewallpaper;
+package app.hackerlivewallpaper;
 
-import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.BACKGROUND;
-import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.BITS;
-import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.DEPTH;
-import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FALL;
-import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FOREGROUND;
-import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.HIGHLIGHT;
-import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.HIGHLIGHT_COUNT;
-import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.SIZE;
-import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.STEPPED;
-import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.read;
+import static app.hackerlivewallpaper.settings.WallpaperSettings.BACKGROUND;
+import static app.hackerlivewallpaper.settings.WallpaperSettings.BITS;
+import static app.hackerlivewallpaper.settings.WallpaperSettings.DEPTH;
+import static app.hackerlivewallpaper.settings.WallpaperSettings.FALL;
+import static app.hackerlivewallpaper.settings.WallpaperSettings.FOREGROUND;
+import static app.hackerlivewallpaper.settings.WallpaperSettings.HIGHLIGHT;
+import static app.hackerlivewallpaper.settings.WallpaperSettings.HIGHLIGHT_COUNT;
+import static app.hackerlivewallpaper.settings.WallpaperSettings.SIZE;
+import static app.hackerlivewallpaper.settings.WallpaperSettings.STEPPED;
+import static app.hackerlivewallpaper.settings.WallpaperSettings.read;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -27,6 +27,8 @@ import android.view.Choreographer;
 import android.view.SurfaceHolder;
 
 import androidx.preference.PreferenceManager;
+
+import com.gulshansingh.hackerlivewallpaper.HackerWallpaperService;
 
 import org.junit.After;
 import org.junit.Before;

@@ -1,22 +1,22 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-package com.gulshansingh.hackerlivewallpaper;
+package app.hackerlivewallpaper;
 
-import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.BACKGROUND;
-import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.BITS;
-import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.CHANGE;
-import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.CHARACTERS;
-import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.DEPTH;
-import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FADE;
-import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FALL;
-import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FOREGROUND;
-import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.HIGHLIGHT;
-import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.HIGHLIGHT_COUNT;
-import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.MODE;
-import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.PICKER;
-import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.SIZE;
-import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.STEPPED;
-import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.read;
+import static app.hackerlivewallpaper.settings.WallpaperSettings.BACKGROUND;
+import static app.hackerlivewallpaper.settings.WallpaperSettings.BITS;
+import static app.hackerlivewallpaper.settings.WallpaperSettings.CHANGE;
+import static app.hackerlivewallpaper.settings.WallpaperSettings.CHARACTERS;
+import static app.hackerlivewallpaper.settings.WallpaperSettings.DEPTH;
+import static app.hackerlivewallpaper.settings.WallpaperSettings.FADE;
+import static app.hackerlivewallpaper.settings.WallpaperSettings.FALL;
+import static app.hackerlivewallpaper.settings.WallpaperSettings.FOREGROUND;
+import static app.hackerlivewallpaper.settings.WallpaperSettings.HIGHLIGHT;
+import static app.hackerlivewallpaper.settings.WallpaperSettings.HIGHLIGHT_COUNT;
+import static app.hackerlivewallpaper.settings.WallpaperSettings.MODE;
+import static app.hackerlivewallpaper.settings.WallpaperSettings.PICKER;
+import static app.hackerlivewallpaper.settings.WallpaperSettings.SIZE;
+import static app.hackerlivewallpaper.settings.WallpaperSettings.STEPPED;
+import static app.hackerlivewallpaper.settings.WallpaperSettings.read;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -56,12 +56,15 @@ import androidx.preference.PreferenceManager;
 import androidx.preference.PreferenceViewHolder;
 import androidx.preference.SeekBarPreference;
 
-import com.gulshansingh.hackerlivewallpaper.settings.CharacterMode;
-import com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings;
-import com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.Colors;
-import com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.Highlight;
-import com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.Motion;
-import com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.Trail;
+import app.hackerlivewallpaper.settings.CharacterMode;
+import app.hackerlivewallpaper.settings.WallpaperSettings;
+import app.hackerlivewallpaper.settings.WallpaperSettings.Colors;
+import app.hackerlivewallpaper.settings.WallpaperSettings.Highlight;
+import app.hackerlivewallpaper.settings.WallpaperSettings.Motion;
+import app.hackerlivewallpaper.settings.WallpaperSettings.Trail;
+
+import com.gulshansingh.hackerlivewallpaper.HackerWallpaperService;
+import com.gulshansingh.hackerlivewallpaper.SettingsActivity;
 import com.skydoves.colorpickerview.ColorPickerView;
 
 import org.junit.After;
@@ -710,7 +713,7 @@ public class SettingsActivityTest {
                         ComponentName.class));
     }
 
-    public static class Restricted extends SettingsActivity {
+    public static class Restricted extends WallpaperSettingsActivity {
         @Override
         protected void onCreate(android.os.Bundle state) {
             setTheme(R.style.AppTheme);

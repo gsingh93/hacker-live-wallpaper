@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-package com.gulshansingh.hackerlivewallpaper.settings;
+package app.hackerlivewallpaper.settings;
 
 import android.content.Context;
 import android.text.InputFilter;

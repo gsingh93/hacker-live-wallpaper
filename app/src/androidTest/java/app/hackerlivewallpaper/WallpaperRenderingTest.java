@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-package com.gulshansingh.hackerlivewallpaper;
+package app.hackerlivewallpaper;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -12,12 +12,12 @@ import android.graphics.Paint;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
-import com.gulshansingh.hackerlivewallpaper.settings.CharacterMode;
-import com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings;
-import com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.Colors;
-import com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.Highlight;
-import com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.Motion;
-import com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.Trail;
+import app.hackerlivewallpaper.settings.CharacterMode;
+import app.hackerlivewallpaper.settings.WallpaperSettings;
+import app.hackerlivewallpaper.settings.WallpaperSettings.Colors;
+import app.hackerlivewallpaper.settings.WallpaperSettings.Highlight;
+import app.hackerlivewallpaper.settings.WallpaperSettings.Motion;
+import app.hackerlivewallpaper.settings.WallpaperSettings.Trail;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;

@@ -4,7 +4,7 @@
     <uses-feature android:name="android.software.live_wallpaper" />
 
     <application
-        android:name=".WallpaperApplication"
+        android:name="app.hackerlivewallpaper.WallpaperApplication"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name">

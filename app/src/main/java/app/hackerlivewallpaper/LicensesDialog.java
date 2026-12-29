@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-package com.gulshansingh.hackerlivewallpaper;
+package app.hackerlivewallpaper;
 
 import android.app.Dialog;
 import android.content.ActivityNotFoundException;

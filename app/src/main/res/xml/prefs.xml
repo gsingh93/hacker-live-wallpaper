@@ -16,7 +16,7 @@
         custom:min="@integer/min_bits"
         custom:showSeekBarValue="true" />
 
-    <com.gulshansingh.hackerlivewallpaper.settings.PercentSeekBarPreference
+    <app.hackerlivewallpaper.settings.PercentSeekBarPreference
         android:max="@integer/max_speed"
         android:defaultValue="@integer/default_falling_speed"
         android:key="falling_speed"
@@ -25,7 +25,7 @@
         custom:showSeekBarValue="true"
         custom:min="@integer/min_speed" />
 
-    <com.gulshansingh.hackerlivewallpaper.settings.PercentSeekBarPreference
+    <app.hackerlivewallpaper.settings.PercentSeekBarPreference
         android:max="@integer/max_speed"
         custom:min="@integer/min_speed"
         custom:showSeekBarValue="true"
@@ -38,7 +38,7 @@
         android:key="stepped_movement"
         android:title="@string/stepped_movement" />
 
-    <com.gulshansingh.hackerlivewallpaper.settings.PercentSeekBarPreference
+    <app.hackerlivewallpaper.settings.PercentSeekBarPreference
         android:key="fade_speed"
         android:title="@string/fade_speed"
         android:summary="@string/fade_summary"
@@ -55,17 +55,17 @@
         custom:min="@integer/min_size"
         custom:showSeekBarValue="true" />
 
-    <com.gulshansingh.hackerlivewallpaper.settings.CharacterSetPreference
+    <app.hackerlivewallpaper.settings.CharacterSetPreference
         android:key="character_set_prefs"
         android:persistent="false"
         android:title="@string/character_set" />
 
-    <com.gulshansingh.hackerlivewallpaper.settings.ColorPreference
+    <app.hackerlivewallpaper.settings.ColorPreference
         android:defaultValue="@color/default_bit_color"
         android:key="bit_color"
         android:title="@string/bit_color_dialog_title" />
 
-    <com.gulshansingh.hackerlivewallpaper.settings.ColorPreference
+    <app.hackerlivewallpaper.settings.ColorPreference
         android:defaultValue="@color/default_background_color"
         android:key="background_color"
         android:title="@string/background_color_dialog_title" />

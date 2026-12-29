@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-package com.gulshansingh.hackerlivewallpaper;
+package app.hackerlivewallpaper;
 
 import android.app.Application;
 
-import com.gulshansingh.hackerlivewallpaper.settings.SettingsCoordinator;
-import com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings;
+import app.hackerlivewallpaper.settings.SettingsCoordinator;
+import app.hackerlivewallpaper.settings.WallpaperSettings;
 
 public class WallpaperApplication extends Application {
     private SettingsCoordinator coordinator;

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-package com.gulshansingh.hackerlivewallpaper;
+package app.hackerlivewallpaper;
 
 import android.graphics.Canvas;
 import android.view.Choreographer;
 import android.view.SurfaceHolder;
 
-import com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings;
+import app.hackerlivewallpaper.settings.WallpaperSettings;
 
 import java.util.Random;
 

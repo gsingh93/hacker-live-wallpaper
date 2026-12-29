@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-package com.gulshansingh.hackerlivewallpaper;
+package app.hackerlivewallpaper;
 
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.click;
@@ -15,8 +15,8 @@ import static androidx.test.espresso.matcher.ViewMatchers.isEnabled;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
 
-import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.CHARACTERS;
-import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FOREGROUND;
+import static app.hackerlivewallpaper.settings.WallpaperSettings.CHARACTERS;
+import static app.hackerlivewallpaper.settings.WallpaperSettings.FOREGROUND;
 
 import static org.hamcrest.Matchers.not;
 import static org.junit.Assert.assertEquals;
@@ -27,6 +27,8 @@ import android.widget.TextView;
 
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+
+import com.gulshansingh.hackerlivewallpaper.SettingsActivity;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;

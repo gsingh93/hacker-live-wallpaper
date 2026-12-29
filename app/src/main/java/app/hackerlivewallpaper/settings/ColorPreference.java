@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-package com.gulshansingh.hackerlivewallpaper.settings;
+package app.hackerlivewallpaper.settings;
 
 import android.content.Context;
 import android.util.AttributeSet;
@@ -8,7 +8,7 @@ import android.util.AttributeSet;
 import androidx.preference.DialogPreference;
 import androidx.preference.PreferenceViewHolder;
 
-import com.gulshansingh.hackerlivewallpaper.R;
+import app.hackerlivewallpaper.R;
 
 import java.util.Locale;
 

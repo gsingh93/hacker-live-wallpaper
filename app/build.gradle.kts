@@ -5,14 +5,14 @@ plugins {
 }
 
 android {
-    namespace = "com.gulshansingh.hackerlivewallpaper"
+    namespace = "app.hackerlivewallpaper"
     compileSdk = 37
 
     defaultConfig {
         applicationId = "com.gulshansingh.hackerlivewallpaper"
         minSdk = 24
         targetSdk = 37
-        versionCode = 18
+        versionCode = 19
         versionName = "1.9.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-package com.gulshansingh.hackerlivewallpaper;
+package app.hackerlivewallpaper;
 
 import android.graphics.BlurMaskFilter;
 import android.graphics.Canvas;
@@ -11,9 +11,9 @@ import android.util.SparseArray;
 
 import androidx.core.graphics.ColorUtils;
 
-import com.gulshansingh.hackerlivewallpaper.settings.CharacterMode;
-import com.gulshansingh.hackerlivewallpaper.settings.Graphemes;
-import com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings;
+import app.hackerlivewallpaper.settings.CharacterMode;
+import app.hackerlivewallpaper.settings.Graphemes;
+import app.hackerlivewallpaper.settings.WallpaperSettings;
 
 import java.util.Arrays;
 import java.util.HashSet;
