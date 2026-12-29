@@ -31,6 +31,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Looper;
 import android.view.LayoutInflater;
@@ -689,6 +690,40 @@ public class SettingsActivityTest {
 
     private int swatch() {
         return ((ColorDrawable) dialog().findViewById(R.id.swatch).getBackground()).getColor();
+    }
+
+    @Test
+    @Config(sdk = 35)
+    public void crossingWheelCenterPreservesBrightness() {
+        start();
+        open(FOREGROUND);
+        adjustBrightness(.35f);
+        View wheel = dialog().findViewById(R.id.wheel);
+        float[] hsv = new float[3];
+        Color.colorToHSV(swatch(), hsv);
+        float brightness = hsv[2];
+        assertEquals(.35f, brightness, .05f);
+        int[] actions = {MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP};
+        for (int i = 0; i < actions.length; i++) {
+            MotionEvent event =
+                    MotionEvent.obtain(
+                            0,
+                            1 + i,
+                            actions[i],
+                            wheel.getWidth() * .5f,
+                            wheel.getHeight() * (.2f + .3f * i),
+                            0);
+            assertTrue(wheel.dispatchTouchEvent(event));
+            event.recycle();
+            idle();
+            Color.colorToHSV(swatch(), hsv);
+            assertEquals(brightness, hsv[2], .01f);
+            if (i == 1) assertTrue(hsv[1] < .05f);
+        }
+        assertTrue(hsv[1] > .4f);
+        int selected = swatch();
+        confirm();
+        assertEquals(selected, read(context).colors().foreground());
     }
 
     private void touchWheelWithoutDrainingCallbacks() {

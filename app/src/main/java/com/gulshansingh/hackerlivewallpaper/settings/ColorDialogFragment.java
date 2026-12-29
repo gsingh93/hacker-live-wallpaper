@@ -42,6 +42,8 @@ public class ColorDialogFragment extends DialogFragment
         View root = View.inflate(requireContext(), R.layout.color_dialog, null);
         content = root;
         ColorPickerView picker = content.findViewById(R.id.wheel);
+        // Crossing the center of the wheel changes saturation, never the user's brightness.
+        picker.setResetBrightnessOnLowSaturation(false);
         picker.attachBrightnessSlider(content.findViewById(R.id.brightness));
         picker.setColorListener(
                 (ColorListener)
