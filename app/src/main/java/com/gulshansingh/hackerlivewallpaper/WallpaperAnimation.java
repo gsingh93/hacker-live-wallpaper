@@ -36,8 +36,29 @@ final class WallpaperAnimation implements Choreographer.FrameCallback {
     void configure(WallpaperSettings preferences) {
         WallpaperSettings next = preferences.forRendering();
         if (next.equals(settings)) return;
+        WallpaperSettings previous = settings;
         settings = next;
-        rebuild();
+        if (columns == null || !canRestyle(previous, next)) {
+            rebuild();
+            return;
+        }
+        BitSequence.Style style = new BitSequence.Style(next);
+        for (BitSequence column : columns) column.restyle(style);
+        dirty = true;
+        if (visible) {
+            // Wake a sleeping stepped animation without losing elapsed time or its partial step.
+            cancelFrame();
+            postFrame(0);
+        }
+    }
+
+    private static boolean canRestyle(WallpaperSettings before, WallpaperSettings after) {
+        return before.mode() == after.mode()
+                && before.text().equals(after.text())
+                && before.motion().equals(after.motion())
+                && before.trail().textSize() == after.trail().textSize()
+                && before.trail().numBits() == after.trail().numBits()
+                && before.trail().depth() == after.trail().depth();
     }
 
     void resize(SurfaceHolder holder, int width, int height) {
@@ -96,9 +117,13 @@ final class WallpaperAnimation implements Choreographer.FrameCallback {
         choreographer.postFrameCallbackDelayed(this, delayMillis);
     }
 
-    private void stopClock() {
+    private void cancelFrame() {
         if (pending) choreographer.removeFrameCallback(this);
         pending = false;
+    }
+
+    private void stopClock() {
+        cancelFrame();
         lastFrame = -1;
         idleNanos = 0;
     }

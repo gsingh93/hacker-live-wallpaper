@@ -4,6 +4,7 @@ import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.BA
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.BITS;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.DEPTH;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FALL;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FOREGROUND;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.HIGHLIGHT;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.HIGHLIGHT_COUNT;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.SIZE;
@@ -63,6 +64,7 @@ public class WallpaperAnimationTest {
         int locks;
         int posts;
         int background;
+        int glyphColor;
         float lastY;
         boolean available = true;
         final SurfaceHolder holder =
@@ -91,6 +93,7 @@ public class WallpaperAnimationTest {
 
         @Override
         public void drawText(String text, float x, float y, Paint paint) {
+            glyphColor = paint.getColor() & 0xffffff;
             lastY = y;
         }
     }
@@ -142,7 +145,7 @@ public class WallpaperAnimationTest {
     }
 
     @Test
-    public void inactiveHighlightCountDoesNotRestartFallingColumns() {
+    public void changingHighlightsDoesNotRestartFallingColumns() {
         start();
         frame(200);
         assertEquals(36, surface.lastY, .001);
@@ -154,8 +157,35 @@ public class WallpaperAnimationTest {
         prefs.edit().putBoolean(HIGHLIGHT, true).apply();
         animation.configure(read(context));
         frame(400);
-        assertEquals(-36, surface.lastY, .001);
+        assertEquals(108, surface.lastY, .001);
+        assertEquals(0xffffff, surface.glyphColor);
         assertEquals(2, read(context).forRendering().highlight().count());
+        prefs.edit().putInt(HIGHLIGHT_COUNT, 3).apply();
+        animation.configure(read(context));
+        frame(500);
+        assertEquals(144, surface.lastY, .001);
+    }
+
+    @Test
+    public void colorChangesWhileHiddenKeepThePositionAndPartialStep() {
+        prefs.edit().putBoolean(STEPPED, true).apply();
+        animation.configure(read(context));
+        start();
+        frame(200);
+        frame(250);
+        assertEquals(36, surface.lastY, .001);
+        animation.setVisible(false);
+        int posts = surface.posts;
+        prefs.edit().putInt(BACKGROUND, 0xffffffff).putInt(FOREGROUND, 0xff123456).apply();
+        animation.configure(read(context));
+        assertEquals(posts, surface.posts);
+        animation.setVisible(true);
+        frame(1000);
+        assertEquals(36, surface.lastY, .001);
+        assertEquals(0xffffffff, surface.background);
+        assertEquals(0x123456, surface.glyphColor);
+        frame(1050);
+        assertEquals(72, surface.lastY, .001);
     }
 
     @Test

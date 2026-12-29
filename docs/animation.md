@@ -21,7 +21,9 @@ default column style is preserved while movement continues between symbol change
   paint a single buffer before visibility. On resume the first frame restores the
   previous position. A display stall over 250 ms advances one nominal frame
   instead of replaying missed changes. Intentional stagger delays remain intact.
-- A surface resize or settings change rebuilds the columns. Surface destruction
+- Color, highlight and fade edits preserve positions, characters and timing.
+  A surface resize or change to motion, text or geometry rebuilds the columns.
+  Surface destruction
   releases them and engine destruction also removes the settings listener.
 - Frames with no pixel or character changes need no canvas. If every column
   is waiting, the next callback waits for the earliest entrance or step. Long exact

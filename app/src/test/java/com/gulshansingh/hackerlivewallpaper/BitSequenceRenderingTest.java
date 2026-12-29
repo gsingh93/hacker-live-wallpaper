@@ -638,6 +638,36 @@ public class BitSequenceRenderingTest {
     }
 
     @Test
+    @Config(sdk = 35)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void restylingRecordedTextDropsOldColorsAndKeepsPositions() {
+        prefs.edit()
+                .putString(MODE, CharacterMode.EXACT.id)
+                .putString(CharacterMode.EXACT.key, "X".repeat(64))
+                .putInt(SIZE, 20)
+                .putBoolean(DEPTH, false)
+                .apply();
+        BitSequence seq = column(220, new Random(42));
+        seq.y = 200 - 63 * 20;
+        Bitmap before = Bitmap.createBitmap(48, 220, Bitmap.Config.ARGB_8888);
+        seq.draw(new Canvas(before));
+        prefs.edit()
+                .putInt(FOREGROUND, Color.BLUE)
+                .putBoolean(HIGHLIGHT, true)
+                .putInt(FADE, 125)
+                .apply();
+        seq.restyle(new BitSequence.Style(WallpaperSettings.read(context)));
+        Bitmap updated = Bitmap.createBitmap(48, 220, Bitmap.Config.ARGB_8888);
+        seq.draw(new Canvas(updated));
+        BitSequence fresh = column(220, new Random(42));
+        fresh.y = 200 - 63 * 20;
+        Bitmap expected = Bitmap.createBitmap(48, 220, Bitmap.Config.ARGB_8888);
+        fresh.draw(new Canvas(expected));
+        assertFalse(before.sameAs(updated));
+        assertTrue(expected.sameAs(updated));
+    }
+
+    @Test
     public void longExactTextDrawsOnlyVisibleSliceWithOriginalFade() {
         prefs.edit()
                 .putString(MODE, CharacterMode.EXACT.id)

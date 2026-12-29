@@ -133,7 +133,7 @@ final class BitSequence {
         }
     }
 
-    private final Style style;
+    private Style style;
     private final int x;
     private final int height;
     private final Random random;
@@ -146,6 +146,7 @@ final class BitSequence {
     private long changePhase;
     private long delayNanos;
     private int spacing;
+    private int blurLevel;
     private double pixelsPerSecond;
     private int margin;
     double y;
@@ -155,7 +156,6 @@ final class BitSequence {
         this.x = x;
         this.height = height;
         this.random = random;
-        paint.setColor(style.settings.colors().foreground());
         if (style.settings.mode() == CharacterMode.EXACT) {
             trail = null;
         } else {
@@ -179,16 +179,23 @@ final class BitSequence {
                         * settings.motion().fallingSpeed()
                         / 10.0
                         * Math.pow(depth, 4);
-        paint.setTextSize(spacing);
-        int blurLevel = depth > .93 ? 0 : depth > .87 ? 1 : 2;
-        paint.setMaskFilter(blurLevel == 0 ? null : blurLevel == 1 ? style.slightBlur : style.blur);
-        int key = spacing * 3 + blurLevel;
-        sections = style.sectionsFor(key);
-        highlights = style.highlightsFor(key, paint);
+        blurLevel = depth > .93 ? 0 : depth > .87 ? 1 : 2;
+        restyle(style);
         // Allow for glyph overhang, fallback fonts and the blur around the baseline.
         margin = 2 * spacing + 9;
         y = -spacing * style.alpha.length;
         changePhase = 0;
+    }
+
+    // Keep the trail and clocks, but replace all paints and recorded text tied to the old palette.
+    void restyle(Style next) {
+        style = next;
+        paint.setColor(style.settings.colors().foreground());
+        paint.setTextSize(spacing);
+        paint.setMaskFilter(blurLevel == 0 ? null : blurLevel == 1 ? style.slightBlur : style.blur);
+        int key = spacing * 3 + blurLevel;
+        sections = style.sectionsFor(key);
+        highlights = style.highlightsFor(key, paint);
     }
 
     long delayNanos() {
