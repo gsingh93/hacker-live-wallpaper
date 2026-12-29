@@ -30,6 +30,20 @@ GitHub Actions runs settings and rendering tests on an Android 15 (API 35) emula
 
 See [Wallpaper animation checks](docs/animation.md) for timing, appearance, lifecycle checks and device profiling instructions.
 
+### Test alongside the Play Store app
+
+Build and install a debug-signed copy with its own application ID
+(`com.gulshansingh.hackerlivewallpaper.beta`) and independent settings.
+
+```sh
+./gradlew :app:assembleBeta
+adb install -r app/build/outputs/apk/beta/app-beta.apk
+```
+
+Look for **Beta · Hacker Live Wallpaper** in the launcher and live wallpaper
+picker. You can preview either version without applying it. Uninstalling Beta
+leaves the regular app and its settings in place.
+
 ### Gradle deprecation warning
 
 With Gradle 9.9.4 and Android Gradle Plugin 9.5.3, the built-in Kotlin plugin calls

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Beta · Hacker Live Wallpaper</string>
+    <string name="hacker_wp_desc">Beta build for testing wallpaper changes alongside the regular app.</string>
+    <color name="icon_background">#183A85</color>
+</resources>

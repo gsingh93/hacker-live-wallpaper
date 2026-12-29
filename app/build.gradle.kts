@@ -17,6 +17,13 @@ android {
     }
 
     buildTypes {
+        create("beta") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".beta"
+            versionNameSuffix = "-beta"
+            matchingFallbacks += "debug"
+        }
+
         release {
             isMinifyEnabled = false
             proguardFiles(
