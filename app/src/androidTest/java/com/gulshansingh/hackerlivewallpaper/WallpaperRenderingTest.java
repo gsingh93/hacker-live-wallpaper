@@ -57,6 +57,32 @@ public class WallpaperRenderingTest {
     }
 
     @Test
+    public void steppedTextHoldsUntilTheNextJump() {
+        WallpaperSettings settings =
+                new WallpaperSettings(
+                        CharacterMode.EXACT,
+                        "X",
+                        new Trail(10, 48, 100, false),
+                        new Motion(100, 100, true),
+                        new Colors(Color.GREEN, Color.BLACK),
+                        new Highlight(false, 5));
+        BitSequence column =
+                new BitSequence(new BitSequence.Style(settings), 8, 144, new Random(42));
+        column.advance(column.delayNanos());
+        column.advance(200_000_000);
+        Bitmap first = render(column);
+        assertEquals(240, brightestGreen(first, 0), 2);
+        column.advance(99_000_000);
+        assertTrue(first.sameAs(render(column)));
+        column.advance(1_000_000);
+        Bitmap second = render(column);
+        assertEquals(0, brightestGreen(second, 0));
+        assertTrue(
+                Bitmap.createBitmap(first, 0, 0, 96, 96)
+                        .sameAs(Bitmap.createBitmap(second, 0, 48, 96, 96)));
+    }
+
+    @Test
     public void onlyTheRequestedLeadingCharactersBrighten() {
         for (int count = 1; count <= 5; count++) {
             WallpaperSettings settings = exactText("XXXXXX", 24, new Highlight(true, count));

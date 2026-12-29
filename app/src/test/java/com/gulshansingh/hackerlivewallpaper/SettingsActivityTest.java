@@ -43,6 +43,7 @@ import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.TextView;
 
+import androidx.core.content.IntentCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -678,7 +679,10 @@ public class SettingsActivityTest {
         assertEquals(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER, intent.getAction());
         assertEquals(
                 new ComponentName(context, HackerWallpaperService.class),
-                intent.getParcelableExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT));
+                IntentCompat.getParcelableExtra(
+                        intent,
+                        WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
+                        ComponentName.class));
     }
 
     public static class Restricted extends SettingsActivity {
