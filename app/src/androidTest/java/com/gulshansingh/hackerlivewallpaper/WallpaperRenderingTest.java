@@ -37,7 +37,7 @@ public class WallpaperRenderingTest {
 
     @Test
     public void exactTrailKeepsItsFadeAndMovesBetweenCharacterTicks() {
-        WallpaperSettings settings = exactText("XX", 48, new Highlight(false, 5));
+        WallpaperSettings settings = exactText("XX", 48, new Highlight(false, 5, 5));
         BitSequence column =
                 new BitSequence(new BitSequence.Style(settings), 8, 144, new Random(42));
         column.advance(column.delayNanos());
@@ -65,7 +65,7 @@ public class WallpaperRenderingTest {
                         new Trail(10, 48, 100, false),
                         new Motion(100, 100, true),
                         new Colors(Color.GREEN, Color.BLACK),
-                        new Highlight(false, 5));
+                        new Highlight(false, 5, 5));
         BitSequence column =
                 new BitSequence(new BitSequence.Style(settings), 8, 144, new Random(42));
         column.advance(column.delayNanos());
@@ -85,7 +85,7 @@ public class WallpaperRenderingTest {
     @Test
     public void onlyTheRequestedLeadingCharactersBrighten() {
         for (int count = 1; count <= 5; count++) {
-            WallpaperSettings settings = exactText("XXXXXX", 24, new Highlight(true, count));
+            WallpaperSettings settings = exactText("XXXXXX", 24, new Highlight(true, count, 5));
             BitSequence column =
                     new BitSequence(new BitSequence.Style(settings), 8, 144, new Random(42));
             column.advance(column.delayNanos());
@@ -107,7 +107,10 @@ public class WallpaperRenderingTest {
     @Test
     public void denseExactTextKeepsItsFadeAtASectionBoundary() {
         WallpaperSettings settings =
-                exactText(new String(new char[64]).replace('\0', 'X'), 16, new Highlight(false, 5));
+                exactText(
+                        new String(new char[64]).replace('\0', 'X'),
+                        16,
+                        new Highlight(false, 5, 5));
         BitSequence column =
                 new BitSequence(new BitSequence.Style(settings), 8, 144, new Random(42));
         column.advance(column.delayNanos());

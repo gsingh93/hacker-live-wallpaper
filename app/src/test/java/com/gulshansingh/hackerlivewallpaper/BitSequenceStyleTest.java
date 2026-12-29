@@ -67,7 +67,7 @@ public class BitSequenceStyleTest {
                         new Trail(10, 36, 100, true),
                         new Motion(100, 100, false),
                         new Colors(0xff00ff00, 0xff000000),
-                        new Highlight(false, 5)),
+                        new Highlight(false, 5, 5)),
                 read());
     }
 
@@ -96,7 +96,7 @@ public class BitSequenceStyleTest {
         assertEquals(new Trail(11, 28, 80, false), read().trail());
         assertEquals(new Motion(76, 144, true), read().motion());
         assertEquals(new Colors(0xff102030, 0xff405060), read().colors());
-        assertEquals(new Highlight(true, 3), read().highlight());
+        assertEquals(new Highlight(true, 3, 5), read().highlight());
         assertEquals("ΩB", read().text());
     }
 
@@ -154,6 +154,13 @@ public class BitSequenceStyleTest {
         prefs.edit().putInt(FADE, 151).apply();
         WallpaperSettings.repair(context);
         assertEquals(150, prefs.getInt(FADE, 0));
+    }
+
+    @Test
+    public void highlightBlendUsesTheMaximumEvenForShorterSelections() {
+        Highlight highlight = new Highlight(true, 2, 4);
+        assertEquals(1f, highlight.blendAt(0), 0f);
+        assertEquals(.75f, highlight.blendAt(1), 0f);
     }
 
     @Test

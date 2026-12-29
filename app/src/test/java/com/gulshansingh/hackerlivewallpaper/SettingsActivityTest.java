@@ -1144,7 +1144,7 @@ public class SettingsActivityTest {
                         new Trail(14, 48, 100, false),
                         new Motion(75, 120, false),
                         new Colors(0xff123456, 0xff654321),
-                        new Highlight(false, 5)),
+                        new Highlight(false, 5, 5)),
                 read(context));
         assertFalse(screen().findPreference(BITS).isEnabled());
         assertFalse(screen().findPreference(CHANGE).isEnabled());

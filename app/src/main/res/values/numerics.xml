@@ -13,7 +13,7 @@
     <integer name="default_fade_speed">100</integer>
     <integer name="min_fade_speed">25</integer>
     <integer name="max_fade_speed">150</integer>
-    <integer name="default_highlight_count">5</integer>
+    <integer name="default_highlight_count">@integer/max_highlight_count</integer>
     <integer name="min_highlight_count">1</integer>
     <integer name="max_highlight_count">5</integer>
 </resources>

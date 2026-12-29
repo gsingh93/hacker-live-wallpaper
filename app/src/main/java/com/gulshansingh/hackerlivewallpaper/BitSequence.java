@@ -108,7 +108,8 @@ final class BitSequence {
         // Blend toward the tip from the actual trail color. A fixed gray can dim bright trails.
         private int highlightColor(int offset) {
             int tip = darkHighlight ? Color.BLACK : Color.WHITE;
-            return ColorUtils.blendARGB(settings.colors().foreground(), tip, (5 - offset) / 5f);
+            return ColorUtils.blendARGB(
+                    settings.colors().foreground(), tip, settings.highlight().blendAt(offset));
         }
 
         // Each offset has a fixed opacity. Reuse the paints without mutating them during drawing.

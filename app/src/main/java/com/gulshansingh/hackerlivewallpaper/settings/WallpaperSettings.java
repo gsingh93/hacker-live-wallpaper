@@ -23,7 +23,12 @@ public record WallpaperSettings(
 
     public record Colors(int foreground, int background) {}
 
-    public record Highlight(boolean enabled, int count) {}
+    public record Highlight(boolean enabled, int count, int maxCount) {
+        // A shorter selection keeps the same colors at the front of the trail.
+        public float blendAt(int offset) {
+            return (maxCount - offset) / (float) maxCount;
+        }
+    }
 
     public static final String CHARACTERS = "character_set_prefs";
     public static final String PICKER = "set_as_wallpaper";
@@ -44,7 +49,8 @@ public record WallpaperSettings(
     /** The editor remembers the count while disabled, but it cannot affect a rendered frame. */
     public WallpaperSettings forRendering() {
         if (highlight.enabled) return this;
-        return new WallpaperSettings(mode, text, trail, motion, colors, new Highlight(false, 0));
+        return new WallpaperSettings(
+                mode, text, trail, motion, colors, new Highlight(false, 0, highlight.maxCount));
     }
 
     public static void reset(Context context) {
@@ -158,7 +164,8 @@ public record WallpaperSettings(
                                 HIGHLIGHT_COUNT,
                                 R.integer.default_highlight_count,
                                 R.integer.min_highlight_count,
-                                R.integer.max_highlight_count));
+                                R.integer.max_highlight_count),
+                        context.getResources().getInteger(R.integer.max_highlight_count));
         return new WallpaperSettings(mode, text, trail, motion, colors, highlight);
     }
 
