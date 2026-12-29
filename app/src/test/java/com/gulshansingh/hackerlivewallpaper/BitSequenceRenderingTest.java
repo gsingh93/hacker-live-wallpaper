@@ -151,7 +151,7 @@ public class BitSequenceRenderingTest {
         Capture shortText = render(CharacterMode.EXACT, "👩‍👩‍👧‍👧é");
         assertEquals(Arrays.asList("é", "👩‍👩‍👧‍👧"), shortText.symbols);
         assertEquals(Arrays.asList(0xc0c0c0, 0xffffff), shortText.colors);
-        assertEquals(5, WallpaperSettings.read(context).highlightCount());
+        assertEquals(5, WallpaperSettings.read(context).highlight().count());
         Capture longer = render(CharacterMode.EXACT, "ABCDEF");
         assertEquals(0x709970, longer.colors.get(1).intValue());
     }

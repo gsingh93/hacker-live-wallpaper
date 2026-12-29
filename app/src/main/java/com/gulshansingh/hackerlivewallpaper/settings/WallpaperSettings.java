@@ -13,17 +13,18 @@ import java.util.Map;
 public record WallpaperSettings(
         CharacterMode mode,
         String text,
-        int numBits,
-        int textSize,
-        int fallingSpeed,
-        int changeBitSpeed,
-        boolean stepped,
-        int fadeSpeed,
-        int foreground,
-        int background,
-        boolean depth,
-        boolean highlight,
-        int highlightCount) {
+        Trail trail,
+        Motion motion,
+        Colors colors,
+        Highlight highlight) {
+    public record Trail(int numBits, int textSize, int fadeSpeed, boolean depth) {}
+
+    public record Motion(int fallingSpeed, int changeBitSpeed, boolean stepped) {}
+
+    public record Colors(int foreground, int background) {}
+
+    public record Highlight(boolean enabled, int count) {}
+
     public static final String CHARACTERS = "character_set_prefs";
     public static final String PICKER = "set_as_wallpaper";
     public static final String MODE = "character_set_name";
@@ -69,17 +70,17 @@ public record WallpaperSettings(
             }
         }
         if (!settings.mode.id.equals(values.get(MODE))
-                || !Boolean.valueOf(settings.stepped).equals(values.get(STEPPED))
-                || !Boolean.valueOf(settings.depth).equals(values.get(DEPTH))
-                || !Boolean.valueOf(settings.highlight).equals(values.get(HIGHLIGHT))
-                || !Integer.valueOf(settings.highlightCount).equals(values.get(HIGHLIGHT_COUNT))
-                || !Integer.valueOf(settings.numBits).equals(values.get(BITS))
-                || !Integer.valueOf(settings.textSize).equals(values.get(SIZE))
-                || !Integer.valueOf(settings.fallingSpeed).equals(values.get(FALL))
-                || !Integer.valueOf(settings.changeBitSpeed).equals(values.get(CHANGE))
-                || !Integer.valueOf(settings.fadeSpeed).equals(values.get(FADE))
-                || !Integer.valueOf(settings.foreground).equals(values.get(FOREGROUND))
-                || !Integer.valueOf(settings.background).equals(values.get(BACKGROUND))) {
+                || !Boolean.valueOf(settings.motion.stepped).equals(values.get(STEPPED))
+                || !Boolean.valueOf(settings.trail.depth).equals(values.get(DEPTH))
+                || !Boolean.valueOf(settings.highlight.enabled).equals(values.get(HIGHLIGHT))
+                || !Integer.valueOf(settings.highlight.count).equals(values.get(HIGHLIGHT_COUNT))
+                || !Integer.valueOf(settings.trail.numBits).equals(values.get(BITS))
+                || !Integer.valueOf(settings.trail.textSize).equals(values.get(SIZE))
+                || !Integer.valueOf(settings.motion.fallingSpeed).equals(values.get(FALL))
+                || !Integer.valueOf(settings.motion.changeBitSpeed).equals(values.get(CHANGE))
+                || !Integer.valueOf(settings.trail.fadeSpeed).equals(values.get(FADE))
+                || !Integer.valueOf(settings.colors.foreground).equals(values.get(FOREGROUND))
+                || !Integer.valueOf(settings.colors.background).equals(values.get(BACKGROUND))) {
             if (editor == null) editor = prefs.edit();
             settings.writeTo(editor);
         }
@@ -88,17 +89,17 @@ public record WallpaperSettings(
 
     private void writeTo(SharedPreferences.Editor editor) {
         editor.putString(MODE, mode.id)
-                .putInt(BITS, numBits)
-                .putInt(SIZE, textSize)
-                .putInt(FALL, fallingSpeed)
-                .putInt(CHANGE, changeBitSpeed)
-                .putBoolean(STEPPED, stepped)
-                .putInt(FADE, fadeSpeed)
-                .putInt(FOREGROUND, foreground)
-                .putInt(BACKGROUND, background)
-                .putBoolean(DEPTH, depth)
-                .putBoolean(HIGHLIGHT, highlight)
-                .putInt(HIGHLIGHT_COUNT, highlightCount);
+                .putInt(BITS, trail.numBits)
+                .putInt(SIZE, trail.textSize)
+                .putInt(FALL, motion.fallingSpeed)
+                .putInt(CHANGE, motion.changeBitSpeed)
+                .putBoolean(STEPPED, motion.stepped)
+                .putInt(FADE, trail.fadeSpeed)
+                .putInt(FOREGROUND, colors.foreground)
+                .putInt(BACKGROUND, colors.background)
+                .putBoolean(DEPTH, trail.depth)
+                .putBoolean(HIGHLIGHT, highlight.enabled)
+                .putInt(HIGHLIGHT_COUNT, highlight.count);
     }
 
     private static WallpaperSettings decode(Context context, Map<String, ?> values) {
@@ -110,39 +111,51 @@ public record WallpaperSettings(
             text = mode.text(reader.values);
         }
 
-        boolean depth = !(reader.values.get(DEPTH) instanceof Boolean enabled) || enabled;
-        return new WallpaperSettings(
-                mode,
-                text,
-                reader.range(
-                        BITS, R.integer.default_num_bits, R.integer.min_bits, R.integer.max_bits),
-                reader.range(
-                        SIZE, R.integer.default_text_size, R.integer.min_size, R.integer.max_size),
-                reader.range(
-                        FALL,
-                        R.integer.default_falling_speed,
-                        R.integer.min_speed,
-                        R.integer.max_speed),
-                reader.range(
-                        CHANGE,
-                        R.integer.default_change_bit_speed,
-                        R.integer.min_speed,
-                        R.integer.max_speed),
-                Boolean.TRUE.equals(values.get(STEPPED)),
-                reader.range(
-                        FADE,
-                        R.integer.default_fade_speed,
-                        R.integer.min_fade_speed,
-                        R.integer.max_fade_speed),
-                reader.color(FOREGROUND, context.getColor(R.color.default_bit_color)),
-                reader.color(BACKGROUND, context.getColor(R.color.default_background_color)),
-                depth,
-                Boolean.TRUE.equals(values.get(HIGHLIGHT)),
-                reader.range(
-                        HIGHLIGHT_COUNT,
-                        R.integer.default_highlight_count,
-                        R.integer.min_highlight_count,
-                        R.integer.max_highlight_count));
+        Trail trail =
+                new Trail(
+                        reader.range(
+                                BITS,
+                                R.integer.default_num_bits,
+                                R.integer.min_bits,
+                                R.integer.max_bits),
+                        reader.range(
+                                SIZE,
+                                R.integer.default_text_size,
+                                R.integer.min_size,
+                                R.integer.max_size),
+                        reader.range(
+                                FADE,
+                                R.integer.default_fade_speed,
+                                R.integer.min_fade_speed,
+                                R.integer.max_fade_speed),
+                        !(values.get(DEPTH) instanceof Boolean enabled) || enabled);
+        Motion motion =
+                new Motion(
+                        reader.range(
+                                FALL,
+                                R.integer.default_falling_speed,
+                                R.integer.min_speed,
+                                R.integer.max_speed),
+                        reader.range(
+                                CHANGE,
+                                R.integer.default_change_bit_speed,
+                                R.integer.min_speed,
+                                R.integer.max_speed),
+                        Boolean.TRUE.equals(values.get(STEPPED)));
+        Colors colors =
+                new Colors(
+                        reader.color(FOREGROUND, context.getColor(R.color.default_bit_color)),
+                        reader.color(
+                                BACKGROUND, context.getColor(R.color.default_background_color)));
+        Highlight highlight =
+                new Highlight(
+                        Boolean.TRUE.equals(values.get(HIGHLIGHT)),
+                        reader.range(
+                                HIGHLIGHT_COUNT,
+                                R.integer.default_highlight_count,
+                                R.integer.min_highlight_count,
+                                R.integer.max_highlight_count));
+        return new WallpaperSettings(mode, text, trail, motion, colors, highlight);
     }
 
     private record Reader(Resources resources, Map<String, ?> values) {

@@ -165,30 +165,32 @@ public class SettingsActivity extends AppCompatActivity {
             bits.setTitle(mode.countTitle());
             bits.setSummary(mode.countSummary());
             bits.setEnabled(mode != CharacterMode.EXACT);
-            bits.setValue(settings.numBits());
-            this.<SeekBarPreference>findPreference(SIZE).setValue(settings.textSize());
-            this.<SeekBarPreference>findPreference(FALL).setValue(settings.fallingSpeed());
+            bits.setValue(settings.trail().numBits());
+            this.<SeekBarPreference>findPreference(SIZE).setValue(settings.trail().textSize());
+            this.<SeekBarPreference>findPreference(FALL).setValue(settings.motion().fallingSpeed());
             SeekBarPreference change = findPreference(CHANGE);
             change.setTitle(mode.changeSpeedTitle());
-            change.setSummary(mode.changeSpeedSummary(settings.stepped()));
-            change.setEnabled(mode != CharacterMode.EXACT || settings.stepped());
-            change.setValue(settings.changeBitSpeed());
+            change.setSummary(mode.changeSpeedSummary(settings.motion().stepped()));
+            change.setEnabled(mode != CharacterMode.EXACT || settings.motion().stepped());
+            change.setValue(settings.motion().changeBitSpeed());
             CheckBoxPreference steps = findPreference(STEPPED);
-            steps.setChecked(settings.stepped());
+            steps.setChecked(settings.motion().stepped());
             steps.setSummary(
                     mode == CharacterMode.EXACT
                             ? R.string.exact_stepped_summary
                             : R.string.stepped_summary);
-            this.<SeekBarPreference>findPreference(FADE).setValue(settings.fadeSpeed());
-            this.<CheckBoxPreference>findPreference(DEPTH).setChecked(settings.depth());
-            this.<CheckBoxPreference>findPreference(HIGHLIGHT).setChecked(settings.highlight());
+            this.<SeekBarPreference>findPreference(FADE).setValue(settings.trail().fadeSpeed());
+            this.<CheckBoxPreference>findPreference(DEPTH).setChecked(settings.trail().depth());
+            this.<CheckBoxPreference>findPreference(HIGHLIGHT)
+                    .setChecked(settings.highlight().enabled());
             this.<SeekBarPreference>findPreference(HIGHLIGHT_COUNT)
-                    .setValue(settings.highlightCount());
+                    .setValue(settings.highlight().count());
             this.<CharacterSetPreference>findPreference(CHARACTERS).showMode(mode);
             ColorPreference foreground = findPreference(FOREGROUND);
             foreground.setTitle(mode.foregroundTitle());
-            foreground.showColor(settings.foreground());
-            this.<ColorPreference>findPreference(BACKGROUND).showColor(settings.background());
+            foreground.showColor(settings.colors().foreground());
+            this.<ColorPreference>findPreference(BACKGROUND)
+                    .showColor(settings.colors().background());
         }
 
         @Override

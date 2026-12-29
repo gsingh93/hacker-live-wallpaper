@@ -12,6 +12,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.gulshansingh.hackerlivewallpaper.settings.CharacterMode;
 import com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings;
+import com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.Colors;
+import com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.Highlight;
+import com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.Motion;
+import com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.Trail;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -21,23 +25,19 @@ import java.util.Random;
 /** Check Android's actual text rasterization without changing the device wallpaper. */
 @RunWith(AndroidJUnit4.class)
 public class WallpaperRenderingTest {
+    private static WallpaperSettings exactText(String text, int size, Highlight highlight) {
+        return new WallpaperSettings(
+                CharacterMode.EXACT,
+                text,
+                new Trail(10, size, 100, false),
+                new Motion(100, 50, false),
+                new Colors(Color.GREEN, Color.BLACK),
+                highlight);
+    }
+
     @Test
     public void exactTrailKeepsItsFadeAndMovesBetweenCharacterTicks() {
-        WallpaperSettings settings =
-                new WallpaperSettings(
-                        CharacterMode.EXACT,
-                        "XX",
-                        10,
-                        48,
-                        100,
-                        50,
-                        false,
-                        100,
-                        Color.GREEN,
-                        Color.BLACK,
-                        false,
-                        false,
-                        5);
+        WallpaperSettings settings = exactText("XX", 48, new Highlight(false, 5));
         BitSequence column =
                 new BitSequence(new BitSequence.Style(settings), 8, 144, new Random(42));
         column.advance(column.delayNanos());
@@ -59,21 +59,7 @@ public class WallpaperRenderingTest {
     @Test
     public void onlyTheRequestedLeadingCharactersBrighten() {
         for (int count = 1; count <= 5; count++) {
-            WallpaperSettings settings =
-                    new WallpaperSettings(
-                            CharacterMode.EXACT,
-                            "XXXXXX",
-                            10,
-                            24,
-                            100,
-                            100,
-                            false,
-                            100,
-                            Color.GREEN,
-                            Color.BLACK,
-                            false,
-                            true,
-                            count);
+            WallpaperSettings settings = exactText("XXXXXX", 24, new Highlight(true, count));
             BitSequence column =
                     new BitSequence(new BitSequence.Style(settings), 8, 144, new Random(42));
             column.advance(column.delayNanos());
@@ -95,20 +81,7 @@ public class WallpaperRenderingTest {
     @Test
     public void denseExactTextKeepsItsFadeAtASectionBoundary() {
         WallpaperSettings settings =
-                new WallpaperSettings(
-                        CharacterMode.EXACT,
-                        new String(new char[64]).replace('\0', 'X'),
-                        10,
-                        16,
-                        100,
-                        100,
-                        false,
-                        100,
-                        Color.GREEN,
-                        Color.BLACK,
-                        false,
-                        false,
-                        5);
+                exactText(new String(new char[64]).replace('\0', 'X'), 16, new Highlight(false, 5));
         BitSequence column =
                 new BitSequence(new BitSequence.Style(settings), 8, 144, new Random(42));
         column.advance(column.delayNanos());

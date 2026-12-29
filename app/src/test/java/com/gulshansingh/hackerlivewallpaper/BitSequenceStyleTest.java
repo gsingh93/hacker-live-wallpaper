@@ -28,6 +28,10 @@ import androidx.preference.PreferenceManager;
 import com.gulshansingh.hackerlivewallpaper.settings.CharacterMode;
 import com.gulshansingh.hackerlivewallpaper.settings.Graphemes;
 import com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings;
+import com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.Colors;
+import com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.Highlight;
+import com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.Motion;
+import com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.Trail;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -60,18 +64,40 @@ public class BitSequenceStyleTest {
                 new WallpaperSettings(
                         CharacterMode.BINARY,
                         "01",
-                        10,
-                        36,
-                        100,
-                        100,
-                        false,
-                        100,
-                        0xff00ff00,
-                        0xff000000,
-                        true,
-                        false,
-                        5),
+                        new Trail(10, 36, 100, true),
+                        new Motion(100, 100, false),
+                        new Colors(0xff00ff00, 0xff000000),
+                        new Highlight(false, 5)),
                 read());
+    }
+
+    @Test
+    public void repairRoundTripsDistinctSettingsWithoutChangingCustomText() {
+        prefs.edit()
+                .putString(MODE, CharacterMode.RANDOM.id)
+                .putString(CharacterMode.RANDOM.key, "ΩB")
+                .putInt(BITS, 11)
+                .putInt(SIZE, 28)
+                .putInt(FADE, 80)
+                .putBoolean(DEPTH, false)
+                .putInt(FALL, 76)
+                .putInt(CHANGE, 144)
+                .putBoolean(STEPPED, true)
+                .putInt(FOREGROUND, 0xff102030)
+                .putInt(BACKGROUND, 0xff405060)
+                .putBoolean(HIGHLIGHT, true)
+                .putInt(HIGHLIGHT_COUNT, 3)
+                .apply();
+        var original = prefs.getAll();
+        // Force a write of the whole snapshot by stripping the foreground alpha.
+        prefs.edit().putInt(FOREGROUND, 0x102030).apply();
+        WallpaperSettings.repair(context);
+        assertEquals(original, prefs.getAll());
+        assertEquals(new Trail(11, 28, 80, false), read().trail());
+        assertEquals(new Motion(76, 144, true), read().motion());
+        assertEquals(new Colors(0xff102030, 0xff405060), read().colors());
+        assertEquals(new Highlight(true, 3), read().highlight());
+        assertEquals("ΩB", read().text());
     }
 
     @Test
@@ -119,12 +145,12 @@ public class BitSequenceStyleTest {
     public void clampsRanges() {
         prefs.edit().putInt(BITS, 0).putInt(SIZE, 999).putInt(FALL, 0).putInt(CHANGE, 201).apply();
         WallpaperSettings s = read();
-        assertEquals(1, s.numBits());
-        assertEquals(100, s.textSize());
-        assertEquals(50, s.fallingSpeed());
-        assertEquals(200, s.changeBitSpeed());
+        assertEquals(1, s.trail().numBits());
+        assertEquals(100, s.trail().textSize());
+        assertEquals(50, s.motion().fallingSpeed());
+        assertEquals(200, s.motion().changeBitSpeed());
         prefs.edit().putInt(FADE, 24).apply();
-        assertEquals(25, read().fadeSpeed());
+        assertEquals(25, read().trail().fadeSpeed());
         prefs.edit().putInt(FADE, 151).apply();
         WallpaperSettings.repair(context);
         assertEquals(150, prefs.getInt(FADE, 0));
@@ -134,7 +160,7 @@ public class BitSequenceStyleTest {
     public void highlightCountIsRepairedIndependentlyOfTheSwitch() {
         prefs.edit().putBoolean(HIGHLIGHT, true).apply();
         WallpaperSettings.repair(context);
-        assertTrue(read().highlight());
+        assertTrue(read().highlight().enabled());
         assertEquals(5, prefs.getInt(HIGHLIGHT_COUNT, 0));
         prefs.edit().putInt(HIGHLIGHT_COUNT, 0).apply();
         WallpaperSettings.repair(context);
@@ -142,14 +168,14 @@ public class BitSequenceStyleTest {
         prefs.edit().putInt(HIGHLIGHT_COUNT, 99).apply();
         WallpaperSettings.repair(context);
         assertEquals(5, prefs.getInt(HIGHLIGHT_COUNT, 0));
-        assertTrue(read().highlight());
+        assertTrue(read().highlight().enabled());
     }
 
     @Test
     public void opaqueColors() {
         prefs.edit().putInt(FOREGROUND, 0x123456).putInt(BACKGROUND, 0xab123456).apply();
-        assertEquals(0xff123456, read().foreground());
-        assertEquals(0xff123456, read().background());
+        assertEquals(0xff123456, read().colors().foreground());
+        assertEquals(0xff123456, read().colors().background());
     }
 
     @Test

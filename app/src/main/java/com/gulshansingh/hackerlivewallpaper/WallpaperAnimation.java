@@ -139,7 +139,7 @@ final class WallpaperAnimation implements Choreographer.FrameCallback {
         Canvas canvas = holder.lockCanvas();
         if (canvas == null) return;
         try {
-            canvas.drawColor(settings.background());
+            canvas.drawColor(settings.colors().background());
             for (BitSequence column : columns) column.draw(canvas);
             dirty = false;
         } finally {

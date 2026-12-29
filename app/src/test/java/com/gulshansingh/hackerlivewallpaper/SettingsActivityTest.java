@@ -53,6 +53,10 @@ import androidx.preference.SeekBarPreference;
 
 import com.gulshansingh.hackerlivewallpaper.settings.CharacterMode;
 import com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings;
+import com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.Colors;
+import com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.Highlight;
+import com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.Motion;
+import com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.Trail;
 import com.skydoves.colorpickerview.ColorPickerView;
 
 import org.junit.After;
@@ -172,9 +176,9 @@ public class SettingsActivityTest {
         assertEquals(32, count.getMax());
         count.setValue(32);
         rotate();
-        assertEquals(32, read(context).numBits());
+        assertEquals(32, read(context).trail().numBits());
         reset(controller.get());
-        assertEquals(10, read(context).numBits());
+        assertEquals(10, read(context).trail().numBits());
     }
 
     @Test
@@ -186,7 +190,7 @@ public class SettingsActivityTest {
         assertEquals(100, fade.getValue());
         fade.setValue(37);
         rotate();
-        assertEquals(37, read(context).fadeSpeed());
+        assertEquals(37, read(context).trail().fadeSpeed());
         fade = screen().findPreference(FADE);
         assertEquals(37, fade.getValue());
         reset(controller.get());
@@ -208,7 +212,7 @@ public class SettingsActivityTest {
         assertTrue(screen().findPreference(CHANGE).isEnabled());
         assertFalse(screen().findPreference(BITS).isEnabled());
         rotate();
-        assertTrue(read(context).stepped());
+        assertTrue(read(context).motion().stepped());
         SeekBarPreference speed = screen().findPreference(CHANGE);
         assertEquals(context.getString(R.string.step_speed), speed.getTitle());
         assertEquals(137, speed.getValue());
@@ -217,12 +221,12 @@ public class SettingsActivityTest {
         prefs.edit().putBoolean(STEPPED, false).apply();
         idle();
         assertFalse(speed.isEnabled());
-        assertEquals(75, read(context).changeBitSpeed());
+        assertEquals(75, read(context).motion().changeBitSpeed());
         screen().findPreference(STEPPED).performClick();
         assertTrue(speed.isEnabled());
         assertEquals(75, speed.getValue());
         reset(controller.get());
-        assertFalse(read(context).stepped());
+        assertFalse(read(context).motion().stepped());
         assertFalse(screen().<CheckBoxPreference>findPreference(STEPPED).isChecked());
         assertModeLabels(CharacterMode.BINARY);
     }
@@ -286,7 +290,7 @@ public class SettingsActivityTest {
         assertTrue(count.isEnabled());
         count.setValue(3);
         rotate();
-        assertTrue(read(context).highlight());
+        assertTrue(read(context).highlight().enabled());
         highlight = screen().findPreference(HIGHLIGHT);
         assertTrue(highlight.isChecked());
         count = screen().findPreference(HIGHLIGHT_COUNT);
@@ -306,7 +310,7 @@ public class SettingsActivityTest {
         assertEquals(5, count.getValue());
         assertFalse(count.isEnabled());
         assertFalse(highlight.isChecked());
-        assertFalse(read(context).highlight());
+        assertFalse(read(context).highlight().enabled());
     }
 
     @Test
@@ -369,7 +373,7 @@ public class SettingsActivityTest {
         }
         rotate();
         assertModeLabels(CharacterMode.EXACT);
-        assertEquals(155, read(context).changeBitSpeed());
+        assertEquals(155, read(context).motion().changeBitSpeed());
         open(CHARACTERS);
         select(CharacterMode.BINARY);
         dialog().cancel();
@@ -556,13 +560,13 @@ public class SettingsActivityTest {
             second.<SeekBarPreference>findPreference(SIZE).setValue(60);
             other.pause();
             assertEquals(1, updates.size());
-            assertEquals(60, updates.get(0).textSize());
+            assertEquals(60, updates.get(0).trail().textSize());
             assertEquals(60, original.<SeekBarPreference>findPreference(SIZE).getValue());
             original.<SeekBarPreference>findPreference(SIZE).setValue(36);
             assertEquals(36, prefs.getInt(SIZE, 0));
             first.pause();
             assertEquals(2, updates.size());
-            assertEquals(36, updates.get(1).textSize());
+            assertEquals(36, updates.get(1).trail().textSize());
             first.resume();
             other.resume().pause();
             assertEquals(2, updates.size());
@@ -714,7 +718,7 @@ public class SettingsActivityTest {
         int selected = swatch();
         assertNotEquals(original, selected);
         confirm();
-        assertEquals(selected, read(context).foreground());
+        assertEquals(selected, read(context).colors().foreground());
     }
 
     @Test
@@ -727,7 +731,7 @@ public class SettingsActivityTest {
         ((DialogFragment) screen().getChildFragmentManager().findFragmentByTag("editor"))
                 .dismissNow();
         idle();
-        assertEquals(original, read(context).foreground());
+        assertEquals(original, read(context).colors().foreground());
     }
 
     private void adjustBrightness() {
@@ -806,7 +810,7 @@ public class SettingsActivityTest {
         int draft = swatch();
         assertNotEquals(0xff00ff00, draft);
         confirm();
-        assertEquals(draft, read(context).foreground());
+        assertEquals(draft, read(context).colors().foreground());
     }
 
     @Test
@@ -820,8 +824,7 @@ public class SettingsActivityTest {
         idle();
         assertEquals("#0ABCDE", hex.getText().toString());
         assertEquals(
-                context.getString(R.string.selected_color, "#0ABCDE"),
-                hex.getContentDescription());
+                context.getString(R.string.selected_color, "#0ABCDE"), hex.getContentDescription());
         adjustBrightness();
         String draft = hex.getText().toString();
         assertNotEquals("#0ABCDE", draft);
@@ -829,7 +832,8 @@ public class SettingsActivityTest {
         rotate();
         hex = dialog().findViewById(R.id.color_hex);
         assertEquals(draft, hex.getText().toString());
-        assertEquals(context.getString(R.string.selected_color, draft), hex.getContentDescription());
+        assertEquals(
+                context.getString(R.string.selected_color, draft), hex.getContentDescription());
         confirm();
         assertEquals(draft, screen().findPreference(FOREGROUND).getSummary());
     }
@@ -849,7 +853,7 @@ public class SettingsActivityTest {
         assertTrue((swatch() & 0xff00) > 0);
         assertEquals(0, swatch() & 0xff00ff);
         confirm();
-        assertNotEquals(0xff00ff00, read(context).foreground());
+        assertNotEquals(0xff00ff00, read(context).colors().foreground());
     }
 
     @Test
@@ -864,7 +868,7 @@ public class SettingsActivityTest {
         rotate();
         assertEquals(0xff123456, swatch());
         confirm();
-        assertEquals(0xff123456, read(context).background());
+        assertEquals(0xff123456, read(context).colors().background());
     }
 
     @Test
@@ -880,7 +884,7 @@ public class SettingsActivityTest {
         assertEquals(local, swatch());
         dialog().cancel();
         idle();
-        assertEquals(0xff112233, read(context).foreground());
+        assertEquals(0xff112233, read(context).colors().foreground());
     }
 
     @Test
@@ -892,7 +896,7 @@ public class SettingsActivityTest {
         assertEquals(0xff123456, swatch());
         dialog().<ColorPickerView>findViewById(R.id.wheel).fireColorListener(0xff123455, false);
         confirm();
-        assertEquals(0xff123456, read(context).foreground());
+        assertEquals(0xff123456, read(context).colors().foreground());
     }
 
     @Test
@@ -902,13 +906,13 @@ public class SettingsActivityTest {
         adjustBrightness();
         int draft = swatch();
         assertNotEquals(0xff00ff00, draft);
-        assertEquals(0xff00ff00, read(context).foreground());
+        assertEquals(0xff00ff00, read(context).colors().foreground());
         rotate();
         assertEquals(draft, swatch());
         prefs.edit().putInt(BACKGROUND, 0xff123456).apply();
         confirm();
-        assertEquals(draft, read(context).foreground());
-        assertEquals(0xff123456, read(context).background());
+        assertEquals(draft, read(context).colors().foreground());
+        assertEquals(0xff123456, read(context).colors().background());
     }
 
     @Test
@@ -918,7 +922,7 @@ public class SettingsActivityTest {
         adjustBrightness();
         dialog().cancel();
         idle();
-        assertEquals(0xff00ff00, read(context).foreground());
+        assertEquals(0xff00ff00, read(context).colors().foreground());
     }
 
     @Test
@@ -958,17 +962,10 @@ public class SettingsActivityTest {
                 new WallpaperSettings(
                         CharacterMode.EXACT,
                         " old text ",
-                        14,
-                        48,
-                        75,
-                        120,
-                        false,
-                        100,
-                        0xff123456,
-                        0xff654321,
-                        false,
-                        false,
-                        5),
+                        new Trail(14, 48, 100, false),
+                        new Motion(75, 120, false),
+                        new Colors(0xff123456, 0xff654321),
+                        new Highlight(false, 5)),
                 read(context));
         assertFalse(screen().findPreference(BITS).isEnabled());
         assertFalse(screen().findPreference(CHANGE).isEnabled());
@@ -998,7 +995,7 @@ public class SettingsActivityTest {
         assertTrue((restored & 0xff00) > 0);
         assertEquals(0, restored & 0xff00ff);
         confirm();
-        assertEquals(restored, read(context).foreground());
+        assertEquals(restored, read(context).colors().foreground());
     }
 
     @Test

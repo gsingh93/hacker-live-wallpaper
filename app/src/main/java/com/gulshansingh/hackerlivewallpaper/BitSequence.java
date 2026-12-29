@@ -45,37 +45,40 @@ final class BitSequence {
 
         Style(WallpaperSettings settings) {
             this.settings = settings;
-            highlights = settings.highlight() ? new SparseArray<>() : null;
+            highlights = settings.highlight().enabled() ? new SparseArray<>() : null;
             // Keep the white glow on dark backgrounds, but give light backgrounds a dark tip.
             darkHighlight =
-                    settings.highlight()
-                            && ColorUtils.calculateContrast(Color.WHITE, settings.background())
+                    settings.highlight().enabled()
+                            && ColorUtils.calculateContrast(
+                                            Color.WHITE, settings.colors().background())
                                     < 3.0;
             symbols = Graphemes.split(settings.text());
             int length =
-                    settings.mode() == CharacterMode.EXACT ? symbols.length : settings.numBits();
+                    settings.mode() == CharacterMode.EXACT
+                            ? symbols.length
+                            : settings.trail().numBits();
             // Limit recording to dense exact text. Other modes draw directly as before.
             sections =
                     settings.mode() == CharacterMode.EXACT
                                     && length >= 2 * SECTION_SIZE
-                                    && settings.textSize() <= 24
+                                    && settings.trail().textSize() <= 24
                             ? new SparseArray<>()
                             : null;
             alpha = new int[length];
             // Shape the trail once. Its tip stays bright and its length and timing never change.
             // Double the exponent every 37.5 points. This keeps 25% at 0.25 and 100% linear.
-            double exponent = Math.pow(2.0, (settings.fadeSpeed() - 100) / 37.5);
+            double exponent = Math.pow(2.0, (settings.trail().fadeSpeed() - 100) / 37.5);
             int minAlpha = settings.mode() == CharacterMode.EXACT ? MIN_EXACT_ALPHA : 1;
             for (int i = 0; i < length; i++) {
                 double position = (i + 1.0) / length;
                 int opacity =
-                        settings.fadeSpeed() == 100
+                        settings.trail().fadeSpeed() == 100
                                 ? Math.round(240f * (i + 1) / length)
                                 : (int) Math.round(240 * Math.pow(position, exponent));
                 alpha[i] = Math.max(minAlpha, opacity);
             }
             Paint measure = new Paint();
-            measure.setTextSize(settings.textSize());
+            measure.setTextSize(settings.trail().textSize());
             columnWidth = measure.measureText("0");
         }
 
@@ -92,7 +95,8 @@ final class BitSequence {
             if (darkHighlight) shade = 255 - shade;
             int gray = Color.rgb(shade, shade, shade);
             if (offset < 3) return gray;
-            return ColorUtils.blendARGB(gray, settings.foreground(), offset == 3 ? .133f : .16f);
+            return ColorUtils.blendARGB(
+                    gray, settings.colors().foreground(), offset == 3 ? .133f : .16f);
         }
 
         // Each offset has a fixed opacity. Reuse the paints without mutating them during drawing.
@@ -100,7 +104,7 @@ final class BitSequence {
             if (highlights == null) return NO_HIGHLIGHTS;
             Paint[] result = highlights.get(key);
             if (result != null) return result;
-            result = new Paint[Math.min(settings.highlightCount(), alpha.length)];
+            result = new Paint[Math.min(settings.highlight().count(), alpha.length)];
             for (int i = 0; i < result.length; i++) {
                 Paint glyph = new Paint();
                 glyph.setTextSize(base.getTextSize());
@@ -152,7 +156,7 @@ final class BitSequence {
         this.x = x;
         this.height = height;
         this.random = random;
-        paint.setColor(style.settings.foreground());
+        paint.setColor(style.settings.colors().foreground());
         if (style.settings.mode() == CharacterMode.EXACT) {
             trail = null;
         } else {
@@ -169,9 +173,13 @@ final class BitSequence {
     private void reset() {
         WallpaperSettings settings = style.settings;
         delayNanos = random.nextInt(6000) * 1_000_000L;
-        double depth = settings.depth() ? 0.8 + random.nextDouble() * 0.2 : 1.0;
-        spacing = (int) Math.round(settings.textSize() * depth);
-        pixelsPerSecond = settings.textSize() * settings.fallingSpeed() / 10.0 * Math.pow(depth, 4);
+        double depth = settings.trail().depth() ? 0.8 + random.nextDouble() * 0.2 : 1.0;
+        spacing = (int) Math.round(settings.trail().textSize() * depth);
+        pixelsPerSecond =
+                settings.trail().textSize()
+                        * settings.motion().fallingSpeed()
+                        / 10.0
+                        * Math.pow(depth, 4);
         paint.setTextSize(spacing);
         int blurLevel = depth > .93 ? 0 : depth > .87 ? 1 : 2;
         paint.setMaskFilter(blurLevel == 0 ? null : blurLevel == 1 ? style.slightBlur : style.blur);
@@ -189,8 +197,8 @@ final class BitSequence {
     }
 
     long nanosUntilUpdate() {
-        if (!style.settings.stepped()) return delayNanos;
-        return delayNanos + (CHANGE_UNITS - changePhase) / style.settings.changeBitSpeed();
+        if (!style.settings.motion().stepped()) return delayNanos;
+        return delayNanos + (CHANGE_UNITS - changePhase) / style.settings.motion().changeBitSpeed();
     }
 
     /** Returns true when the surface may need repainting, including when the tail leaves. */
@@ -202,8 +210,8 @@ final class BitSequence {
         elapsedNanos -= delayNanos;
         delayNanos = 0;
         // A step and its symbol change share one clock, including any partial interval.
-        boolean stepped = style.settings.stepped();
-        int speed = style.settings.changeBitSpeed();
+        boolean stepped = style.settings.motion().stepped();
+        int speed = style.settings.motion().changeBitSpeed();
         long changes = 0;
         if (trail != null || stepped) {
             changePhase += elapsedNanos * speed;

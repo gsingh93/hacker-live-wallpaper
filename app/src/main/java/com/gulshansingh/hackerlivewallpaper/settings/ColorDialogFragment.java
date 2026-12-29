@@ -71,8 +71,8 @@ public class ColorDialogFragment extends DialogFragment
 
     private int savedColor(WallpaperSettings settings) {
         return WallpaperSettings.FOREGROUND.equals(key)
-                ? settings.foreground()
-                : settings.background();
+                ? settings.colors().foreground()
+                : settings.colors().background();
     }
 
     private void showPreview() {
