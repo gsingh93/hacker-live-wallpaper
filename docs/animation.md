@@ -1,6 +1,6 @@
 # Wallpaper animation checks
 
-Compare 1.9.0 (build 17) with 1.8.4 (commit `cf1cc9c`) at the same settings.
+Compare 1.9.0 (build 18) with 1.8.4 (commit `cf1cc9c`) at the same settings.
 Start with smooth movement and highlights off. Binary and Matrix should keep
 their original spacing. In both custom modes, try `android` at sizes 39, 40 and
 41. Increasing the size should never pack more columns into the same width.

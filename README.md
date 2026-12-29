@@ -67,7 +67,7 @@ sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;36.0.0"
 
 Robolectric downloads Android runtimes for APIs 24, 26, 33, 35, 36 and 37 on the first run. No emulator is required. Open `app/build/reports/tests/testDebugUnitTest/index.html` and `app/build/reports/lint-results-debug.html` for details.
 
-GitHub Actions runs settings and rendering tests on an Android 15 (API 35) emulator after the debug and Beta checks pass. They check dialog recreation, drag the color wheel, and compare rendered pixels for fading, smooth movement and stepped movement. To run them locally with a connected device or emulator (API 24 or newer), use `./gradlew :app:connectedDebugAndroidTest`.
+GitHub Actions runs settings and rendering tests on an Android 15 (API 35) emulator after the debug, Beta and unsigned release checks pass. They check dialog recreation, drag the color wheel, and compare rendered pixels for fading, smooth movement and stepped movement. To run them locally with a connected device or emulator (API 24 or newer), use `./gradlew :app:connectedDebugAndroidTest`.
 
 See [Wallpaper animation checks](docs/animation.md) for timing, appearance, lifecycle checks and device profiling instructions.
 
@@ -115,7 +115,14 @@ previous upload in Play Console, including internal tests.
 ```
 
 Gradle writes the unsigned bundle to `app/build/outputs/bundle/release/app-release.aab`.
-Sign it locally with your registered upload key before uploading it to Play
-Console. Google Play signs the APKs delivered to devices.
+Release builds use R8 to optimize and obfuscate code and remove unused code
+and resources. The bundle includes the mapping file that Google Play uses to
+restore readable crash traces. For local debugging, archive the matching
+`app/build/outputs/mapping/release/mapping.txt` with each release.
+
+Sign the bundle locally with your registered upload key and upload it to
+internal testing first. Verify the wallpaper preview, settings dialogs and
+an in-place update before promoting the same build to production. Google Play
+signs the APKs delivered to devices.
 
 [MIT license](LICENSE)

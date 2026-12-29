@@ -10,7 +10,7 @@ android {
         applicationId = "com.gulshansingh.hackerlivewallpaper"
         minSdk = 24
         targetSdk = 37
-        versionCode = 17
+        versionCode = 18
         versionName = "1.9.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -25,7 +25,8 @@ android {
         }
 
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
