@@ -83,17 +83,6 @@ Look for **Beta · Hacker Live Wallpaper** in the launcher and live wallpaper
 picker. You can preview either version without applying it. Uninstalling Beta
 leaves the regular app and its settings in place.
 
-### Gradle deprecation warning
-
-With Gradle 9.9.4 and Android Gradle Plugin 9.5.3, the built-in Kotlin plugin calls
-`Configuration.setVisible(boolean)` during configuration. Gradle's detailed warning
-lists removal in Gradle 11. The project build scripts do not call this method.
-Recheck the trace when upgrading the Android Gradle Plugin.
-
-```sh
-./gradlew :app:assembleDebug --warning-mode all -Dorg.gradle.deprecation.trace=true
-```
-
 ## Verify the debug APK
 
 ```sh
