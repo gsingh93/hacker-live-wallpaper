@@ -54,7 +54,9 @@ default column style is preserved while movement continues between symbol change
   color. The fourth and fifth have no glow. Highlighting preserves the
   normal fade, size and spacing. Clipping never promotes another character.
 - With depth off, baseline spacing equals the configured text size in pixels.
-  Horizontal spacing is about two thirds of the measured width of the digit zero.
+  Horizontal spacing is two thirds of the width of a zero for built-in modes
+  and narrow custom text. If any custom grapheme is wider than a zero, columns
+  use the widest measured advance, rounded up to a whole pixel.
   Depth makes more distant columns smaller, slower and blurrier. Keep the staggered
   entrances and let the entire tail leave the surface before the column restarts.
 - At size 36, falling speed 100% and depth off, expect about 360 pixels of travel

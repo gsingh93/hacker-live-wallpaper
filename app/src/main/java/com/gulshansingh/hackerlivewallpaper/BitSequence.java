@@ -13,6 +13,8 @@ import com.gulshansingh.hackerlivewallpaper.settings.CharacterMode;
 import com.gulshansingh.hackerlivewallpaper.settings.Graphemes;
 import com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings;
 
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.Random;
 
 /**
@@ -34,7 +36,7 @@ final class BitSequence {
         private static final int[] GLOW_ALPHA = {242, 115, 38}; // 95%, 45%, 15%
 
         final WallpaperSettings settings;
-        final float columnWidth;
+        final double columnSpacing;
         private final String[] symbols;
         private final int[] alpha;
         private final SparseArray<Paint[]> highlights;
@@ -79,7 +81,15 @@ final class BitSequence {
             }
             Paint measure = new Paint();
             measure.setTextSize(settings.trail().textSize());
-            columnWidth = measure.measureText("0");
+            float digit = measure.measureText("0");
+            float widest = digit;
+            if (settings.mode().custom()) {
+                // Measure each distinct grapheme once, including full emoji sequences.
+                for (String symbol : new HashSet<>(Arrays.asList(symbols)))
+                    widest = Math.max(widest, measure.measureText(symbol));
+            }
+            // Preserve the dense original columns for binary, katakana and narrow custom text.
+            columnSpacing = widest > digit ? Math.ceil(widest) : Math.max(1.0, digit / 1.5);
         }
 
         // Blend toward the tip from the actual trail color. A fixed gray can dim bright trails.

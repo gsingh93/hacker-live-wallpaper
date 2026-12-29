@@ -80,11 +80,10 @@ final class WallpaperAnimation implements Choreographer.FrameCallback {
         if (holder == null || width <= 0 || height <= 0 || settings == null) return false;
         if (columns == null) {
             BitSequence.Style style = new BitSequence.Style(settings);
-            float columnWidth = Math.max(1f, style.columnWidth);
-            int count = Math.max(1, (int) (1.5 * width / columnWidth));
+            int count = Math.max(1, (int) (width / style.columnSpacing));
             columns = new BitSequence[count];
             for (int i = 0; i < count; i++) {
-                int x = (int) (i * columnWidth / 1.5);
+                int x = (int) (i * style.columnSpacing);
                 columns[i] = new BitSequence(style, x, height, random);
             }
         }

@@ -112,6 +112,31 @@ public class BitSequenceRenderingTest {
     }
 
     @Test
+    @Config(sdk = 35)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void customColumnsFitWideGraphemesWithoutChangingBuiltInSpacing() {
+        Paint measure = new Paint();
+        measure.setTextSize(36);
+        double original = measure.measureText("0") / 1.5;
+        for (CharacterMode mode : CharacterMode.values()) {
+            prefs.edit().putInt(SIZE, 36).putString(MODE, mode.id).apply();
+            if (mode.custom()) prefs.edit().putString(mode.key, "010").apply();
+            assertEquals(
+                    original,
+                    new BitSequence.Style(WallpaperSettings.read(context)).columnSpacing,
+                    .001);
+            if (!mode.custom()) continue;
+            for (String symbol : new String[] {"W", "猫", "👩‍👩‍👧‍👧"}) {
+                prefs.edit().putString(mode.key, "0" + symbol + "0").apply();
+                double spacing =
+                        new BitSequence.Style(WallpaperSettings.read(context)).columnSpacing;
+                assertTrue(spacing > original);
+                assertEquals(Math.ceil(measure.measureText(symbol)), spacing, .001);
+            }
+        }
+    }
+
+    @Test
     public void singleSymbolIsAlwaysTheBrightTip() {
         prefs.edit().putInt(BITS, 1).apply();
         Capture c = render(CharacterMode.RANDOM, "X");
