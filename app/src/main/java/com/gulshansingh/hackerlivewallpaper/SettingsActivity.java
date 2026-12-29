@@ -163,15 +163,22 @@ public class SettingsActivity extends AppCompatActivity {
             CharacterMode mode = settings.mode();
             SeekBarPreference bits = findPreference(BITS);
             bits.setTitle(mode.countTitle());
+            bits.setSummary(mode.countSummary());
             bits.setEnabled(mode != CharacterMode.EXACT);
             bits.setValue(settings.numBits());
             this.<SeekBarPreference>findPreference(SIZE).setValue(settings.textSize());
             this.<SeekBarPreference>findPreference(FALL).setValue(settings.fallingSpeed());
             SeekBarPreference change = findPreference(CHANGE);
             change.setTitle(mode.changeSpeedTitle());
+            change.setSummary(mode.changeSpeedSummary(settings.stepped()));
             change.setEnabled(mode != CharacterMode.EXACT || settings.stepped());
             change.setValue(settings.changeBitSpeed());
-            this.<CheckBoxPreference>findPreference(STEPPED).setChecked(settings.stepped());
+            CheckBoxPreference steps = findPreference(STEPPED);
+            steps.setChecked(settings.stepped());
+            steps.setSummary(
+                    mode == CharacterMode.EXACT
+                            ? R.string.exact_stepped_summary
+                            : R.string.stepped_summary);
             this.<SeekBarPreference>findPreference(FADE).setValue(settings.fadeSpeed());
             this.<CheckBoxPreference>findPreference(DEPTH).setChecked(settings.depth());
             this.<CheckBoxPreference>findPreference(HIGHLIGHT).setChecked(settings.highlight());

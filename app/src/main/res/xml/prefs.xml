@@ -21,6 +21,7 @@
         android:defaultValue="@integer/default_falling_speed"
         android:key="falling_speed"
         android:title="@string/falling_speed"
+        android:summary="@string/falling_summary"
         custom:showSeekBarValue="true"
         custom:min="@integer/min_speed" />
 
@@ -35,8 +36,7 @@
     <CheckBoxPreference
         android:defaultValue="false"
         android:key="stepped_movement"
-        android:title="@string/stepped_movement"
-        android:summary="@string/stepped_summary" />
+        android:title="@string/stepped_movement" />
 
     <com.gulshansingh.hackerlivewallpaper.settings.PercentSeekBarPreference
         android:key="fade_speed"
@@ -86,6 +86,7 @@
         android:key="highlight_count"
         android:dependency="highlight_first_character"
         android:title="@string/highlight_count"
+        android:summary="@string/highlight_count_summary"
         android:defaultValue="@integer/default_highlight_count"
         android:max="@integer/max_highlight_count"
         custom:min="@integer/min_highlight_count"

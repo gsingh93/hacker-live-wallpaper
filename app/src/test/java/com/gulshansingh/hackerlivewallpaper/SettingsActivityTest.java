@@ -227,6 +227,51 @@ public class SettingsActivityTest {
         assertModeLabels(CharacterMode.BINARY);
     }
 
+    private void assertSummary(String key, int resource) {
+        var preference = screen().findPreference(key);
+        View row =
+                LayoutInflater.from(controller.get())
+                        .inflate(preference.getLayoutResource(), screen().getListView(), false);
+        preference.onBindViewHolder(PreferenceViewHolder.createInstanceForTests(row));
+        TextView summary = row.findViewById(android.R.id.summary);
+        assertEquals(key, View.VISIBLE, summary.getVisibility());
+        assertEquals(key, context.getString(resource), summary.getText().toString());
+    }
+
+    @Test
+    public void helpTextFollowsCharacterModeAndMovement() {
+        start();
+        assertSummary(BITS, R.string.bits_summary);
+        assertSummary(FALL, R.string.falling_summary);
+        assertSummary(CHANGE, R.string.bit_change_summary);
+        assertSummary(STEPPED, R.string.stepped_summary);
+        assertSummary(FADE, R.string.fade_summary);
+        assertSummary(DEPTH, R.string.depth_summary);
+        assertSummary(HIGHLIGHT, R.string.highlight_summary);
+        assertSummary(HIGHLIGHT_COUNT, R.string.highlight_count_summary);
+
+        CheckBoxPreference steps = screen().findPreference(STEPPED);
+        steps.performClick();
+        assertSummary(CHANGE, R.string.bit_step_summary);
+        prefs.edit().putString(MODE, CharacterMode.MATRIX.id).apply();
+        assertSummary(BITS, R.string.characters_summary);
+        assertSummary(CHANGE, R.string.character_step_summary);
+        steps.performClick();
+        assertSummary(CHANGE, R.string.character_change_summary);
+        prefs.edit()
+                .putString(MODE, CharacterMode.EXACT.id)
+                .putString(CharacterMode.EXACT.key, "ABC")
+                .apply();
+        assertSummary(BITS, R.string.exact_count_summary);
+        assertSummary(CHANGE, R.string.step_disabled_summary);
+        assertSummary(STEPPED, R.string.exact_stepped_summary);
+        steps.performClick();
+        assertSummary(CHANGE, R.string.step_speed_summary);
+        reset(controller.get());
+        assertSummary(CHANGE, R.string.bit_change_summary);
+        assertSummary(STEPPED, R.string.stepped_summary);
+    }
+
     @Test
     public void highlightIsOptInAndTracksExternalChanges() {
         start();

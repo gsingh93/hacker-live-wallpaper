@@ -30,11 +30,30 @@ public enum CharacterMode {
     }
 
     @StringRes
+    public int countSummary() {
+        return switch (this) {
+            case BINARY -> R.string.bits_summary;
+            case EXACT -> R.string.exact_count_summary;
+            default -> R.string.characters_summary;
+        };
+    }
+
+    @StringRes
     public int changeSpeedTitle() {
         return switch (this) {
             case BINARY -> R.string.bit_change_speed;
             case EXACT -> R.string.step_speed;
             default -> R.string.character_change_speed;
+        };
+    }
+
+    @StringRes
+    public int changeSpeedSummary(boolean stepped) {
+        return switch (this) {
+            case BINARY -> stepped ? R.string.bit_step_summary : R.string.bit_change_summary;
+            case EXACT -> stepped ? R.string.step_speed_summary : R.string.step_disabled_summary;
+            default ->
+                    stepped ? R.string.character_step_summary : R.string.character_change_summary;
         };
     }
 
