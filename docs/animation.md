@@ -95,3 +95,23 @@ and wallpaper surface frames. Record process memory with
 scheduled tasks, inspect live tasks separately from thread counts. The 1.8.4
 columns share an executor thread and each has a periodic task. Check for less idle work and stable memory after
 repeated preview sessions. Device measurements have yet to be collected.
+
+### Sample the Beta on a phone
+
+Install the Beta from the README and put Android platform-tools on your PATH.
+Connect a phone with wireless debugging, unplug it and open the Beta preview.
+After the columns fill the screen, keep the preview visible for the entire sample.
+
+```sh
+python3 tools/profile_wallpaper.py --seconds 120
+```
+
+The script reads CPU time and final proportional set size (PSS) for the
+debug-signed Beta process. CPU usage can exceed 100% across multiple cores.
+For a hidden sample, apply the Beta wallpaper and cover it with an opaque app.
+If multiple devices are connected, set `ANDROID_SERIAL` to select one.
+
+The optional charge reading covers the entire phone, including the display
+and wireless debugging. Compare longer runs with fixed brightness and a
+static wallpaper control. A zero reading can reflect the battery gauge's
+resolution. The script leaves system settings and battery statistics intact.
