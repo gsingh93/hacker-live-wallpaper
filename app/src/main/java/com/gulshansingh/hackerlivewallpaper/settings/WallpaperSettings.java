@@ -51,8 +51,6 @@ public record WallpaperSettings(
         SharedPreferences.Editor editor =
                 PreferenceManager.getDefaultSharedPreferences(context).edit();
         decode(context, java.util.Collections.emptyMap()).writeTo(editor);
-        for (CharacterMode mode : CharacterMode.values())
-            if (mode.custom()) editor.remove(mode.key);
         editor.apply();
     }
 

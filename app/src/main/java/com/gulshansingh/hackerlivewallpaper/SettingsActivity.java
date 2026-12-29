@@ -15,6 +15,7 @@ import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.SI
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.STEPPED;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.read;
 
+import android.app.Dialog;
 import android.app.WallpaperManager;
 import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
@@ -25,6 +26,7 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.widget.Toast;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -98,8 +100,26 @@ public class SettingsActivity extends AppCompatActivity {
     public boolean onOptionsItemSelected(MenuItem item) {
         if (item.getItemId() != R.id.menu_reset_to_defaults)
             return super.onOptionsItemSelected(item);
-        WallpaperSettings.reset(this);
+        var manager = getSupportFragmentManager();
+        if (!manager.isStateSaved() && manager.findFragmentByTag(ResetDialog.TAG) == null)
+            new ResetDialog().showNow(manager, ResetDialog.TAG);
         return true;
+    }
+
+    public static class ResetDialog extends DialogFragment {
+        static final String TAG = "reset";
+
+        @Override
+        public Dialog onCreateDialog(Bundle state) {
+            return new AlertDialog.Builder(requireContext())
+                    .setTitle(R.string.menu_reset_to_defaults)
+                    .setMessage(R.string.reset_message)
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(
+                            R.string.reset_action,
+                            (dialog, which) -> WallpaperSettings.reset(requireContext()))
+                    .create();
+        }
     }
 
     void chooseWallpaper() {

@@ -24,6 +24,12 @@ use only the characters available. Turning highlighting off keeps your count.
 Highlighting is off by default. Both effects work in all four character modes,
 including exact text.
 
+## Resetting settings
+
+Choose **Reset to Defaults** from the three-dot menu and confirm with **Reset**.
+This switches the character set to Binary and restores the other defaults.
+Both saved custom texts are available when you select their modes again.
+
 ## Build and test
 
 Use JDK 21 with Android SDK Platform 37.0 and Build Tools 36.0.0. Set `JAVA_HOME` and `ANDROID_HOME` to your local installations. The wrapper pins Gradle 9.9.4. Java sources target Java 17.

@@ -150,8 +150,16 @@ public class SettingsActivityTest {
         idle();
     }
 
+    private Dialog resetDialog(SettingsActivity activity) {
+        return ((SettingsActivity.ResetDialog)
+                        activity.getSupportFragmentManager()
+                                .findFragmentByTag(SettingsActivity.ResetDialog.TAG))
+                .requireDialog();
+    }
+
     private void reset(SettingsActivity activity) {
         activity.onOptionsItemSelected(new RoboMenuItem(R.id.menu_reset_to_defaults));
+        resetDialog(activity).findViewById(android.R.id.button1).performClick();
         idle();
     }
 
@@ -510,9 +518,13 @@ public class SettingsActivityTest {
 
     @Test
     public void explicitCustomAfterOtherWindowReset() {
-        prefs.edit().putString(CharacterMode.RANDOM.key, "ABC").apply();
+        prefs.edit()
+                .putString(MODE, CharacterMode.RANDOM.id)
+                .putString(CharacterMode.RANDOM.key, "ABC")
+                .apply();
         start();
         open(CHARACTERS);
+        select(CharacterMode.MATRIX);
         try (var other = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             reset(other.get());
             select(CharacterMode.RANDOM);
@@ -538,7 +550,7 @@ public class SettingsActivityTest {
             reset(other.get());
             rotate();
             confirm();
-            assertFalse(prefs.contains(CharacterMode.EXACT.key));
+            assertEquals("old", prefs.getString(CharacterMode.EXACT.key, null));
             assertEquals(CharacterMode.BINARY, read(context).mode());
         }
     }
@@ -1082,19 +1094,36 @@ public class SettingsActivityTest {
     }
 
     @Test
-    public void resetOnlyRemovesWallpaperPreferences() {
+    public void cancellingResetAfterRotationPreservesSettings() {
+        prefs.edit().putInt(SIZE, 64).putString(MODE, CharacterMode.MATRIX.id).apply();
+        start();
+        var before = prefs.getAll();
+        controller.get().onOptionsItemSelected(new RoboMenuItem(R.id.menu_reset_to_defaults));
+        rotate();
+        resetDialog(controller.get()).findViewById(android.R.id.button2).performClick();
+        idle();
+        assertEquals(before, prefs.getAll());
+    }
+
+    @Test
+    public void resetSwitchesToBinaryAndKeepsBothCustomTexts() {
         prefs.edit()
                 .putString("unrelated", "keep")
-                .putString(CharacterMode.EXACT.key, "remove")
-                .putString(CharacterMode.RANDOM.key, "remove")
+                .putString(CharacterMode.EXACT.key, " Hello 👋 ")
+                .putString(CharacterMode.RANDOM.key, "xyz")
                 .putString(MODE, CharacterMode.EXACT.id)
                 .apply();
         start();
         reset(controller.get());
         assertEquals("keep", prefs.getString("unrelated", null));
-        assertFalse(prefs.contains(CharacterMode.EXACT.key));
-        assertFalse(prefs.contains(CharacterMode.RANDOM.key));
         assertEquals(CharacterMode.BINARY, read(context).mode());
+        open(CHARACTERS);
+        select(CharacterMode.RANDOM);
+        assertEquals("xyz", input().getText().toString());
+        select(CharacterMode.EXACT);
+        assertEquals(" Hello 👋 ", input().getText().toString());
+        confirm();
+        assertEquals(" Hello 👋 ", read(context).text());
     }
 
     @Test

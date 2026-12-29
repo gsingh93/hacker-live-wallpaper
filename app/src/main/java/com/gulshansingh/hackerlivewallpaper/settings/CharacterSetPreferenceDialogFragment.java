@@ -20,29 +20,27 @@ import com.gulshansingh.hackerlivewallpaper.R;
 
 public class CharacterSetPreferenceDialogFragment extends DialogFragment
         implements SharedPreferences.OnSharedPreferenceChangeListener {
-    private CharacterMode original, selected;
+    private CharacterMode modeAtSelection, selected;
     private Bundle initial, drafts;
     private Bundle selections = new Bundle();
     private EditText input;
     private SharedPreferences prefs;
-    private boolean selectedAfterReset;
 
     @Override
     public Dialog onCreateDialog(Bundle state) {
         prefs = PreferenceManager.getDefaultSharedPreferences(requireContext());
         if (state == null) {
-            original = selected = WallpaperSettings.read(requireContext()).mode();
+            modeAtSelection = selected = WallpaperSettings.read(requireContext()).mode();
             initial = new Bundle();
             var values = prefs.getAll();
             for (CharacterMode mode : CharacterMode.values())
                 initial.putString(mode.id, mode.text(values));
             drafts = new Bundle(initial);
         } else {
-            original = CharacterMode.parse(state.getString("original"));
+            modeAtSelection = CharacterMode.parse(state.getString("original"));
             selected = CharacterMode.parse(state.getString("selected"));
             initial = state.getBundle("initial");
             drafts = state.getBundle("drafts");
-            selectedAfterReset = state.getBoolean("selectedAfterReset");
             selections = state.getBundle("selections");
         }
         View view = View.inflate(requireContext(), R.layout.preference_dialog_character_set, null);
@@ -75,9 +73,8 @@ public class CharacterSetPreferenceDialogFragment extends DialogFragment
                         CharacterMode mode = CharacterMode.values()[position];
                         if (selected != mode) {
                             rememberSelection();
+                            modeAtSelection = WallpaperSettings.read(requireContext()).mode();
                             selected = mode;
-                            // Selecting a missing value is an explicit request to restore it.
-                            selectedAfterReset = mode.custom() && !prefs.contains(mode.key);
                             refreshUntouchedDraft();
                             bind();
                         }
@@ -122,12 +119,10 @@ public class CharacterSetPreferenceDialogFragment extends DialogFragment
     @Override
     public void onSharedPreferenceChanged(SharedPreferences preferences, String key) {
         if (!selected.custom() || !selected.key.equals(key)) return;
-        selectedAfterReset = false;
         if (refreshUntouchedDraft()) bind();
     }
 
     // Show the latest value when another window edits an untouched draft.
-    // A reset removes the key. Keep the draft available for explicit reselection.
     private boolean refreshUntouchedDraft() {
         if (!selected.custom()
                 || !drafts.getString(selected.id).equals(initial.getString(selected.id)))
@@ -153,25 +148,23 @@ public class CharacterSetPreferenceDialogFragment extends DialogFragment
         super.onSaveInstanceState(out);
         rememberSelection();
         out.putBundle("selections", selections);
-        out.putString("original", original.id);
+        out.putString("original", modeAtSelection.id);
         out.putString("selected", selected.id);
         out.putBundle("initial", initial);
         out.putBundle("drafts", drafts);
-        out.putBoolean("selectedAfterReset", selectedAfterReset);
     }
 
     private void save() {
         String text = drafts.getString(selected.id);
         if (!Graphemes.visible(text)) return;
         boolean edited = !text.equals(initial.getString(selected.id));
-        boolean missing = selected.custom() && !prefs.contains(selected.key);
-        if (!edited) {
-            // A reset after the last selection wins over an untouched, stale draft.
-            if (missing && !selectedAfterReset) return;
-            if (!missing && selected == original) return;
-        }
+        // An unchanged dialog must not undo a reset or mode change in another window.
+        if (!edited
+                && (selected == modeAtSelection
+                        || WallpaperSettings.read(requireContext()).mode() != modeAtSelection))
+            return;
         SharedPreferences.Editor editor = prefs.edit();
-        if (selected.custom() && (edited || missing)) editor.putString(selected.key, text);
+        if (edited && selected.custom()) editor.putString(selected.key, text);
         editor.putString(WallpaperSettings.MODE, selected.id).apply();
     }
 }
