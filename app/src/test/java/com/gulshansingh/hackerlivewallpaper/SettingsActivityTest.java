@@ -511,10 +511,30 @@ public class SettingsActivityTest {
         try (var other = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             reset(other.get());
             select(CharacterMode.RANDOM);
+            rotate();
             assertEquals("ABC", input().getText().toString());
             confirm();
             assertEquals(CharacterMode.RANDOM, read(context).mode());
             assertEquals("ABC", read(context).text());
+        }
+    }
+
+    @Test
+    public void resetAfterSwitchingBackWinsOverAnUneditedDraft() {
+        prefs.edit()
+                .putString(MODE, CharacterMode.EXACT.id)
+                .putString(CharacterMode.EXACT.key, "old")
+                .apply();
+        start();
+        open(CHARACTERS);
+        select(CharacterMode.MATRIX);
+        select(CharacterMode.EXACT);
+        try (var other = Robolectric.buildActivity(SettingsActivity.class).setup()) {
+            reset(other.get());
+            rotate();
+            confirm();
+            assertFalse(prefs.contains(CharacterMode.EXACT.key));
+            assertEquals(CharacterMode.BINARY, read(context).mode());
         }
     }
 

@@ -25,7 +25,7 @@ public class CharacterSetPreferenceDialogFragment extends DialogFragment
     private Bundle selections = new Bundle();
     private EditText input;
     private SharedPreferences prefs;
-    private boolean switched;
+    private boolean selectedAfterReset;
 
     @Override
     public Dialog onCreateDialog(Bundle state) {
@@ -42,7 +42,7 @@ public class CharacterSetPreferenceDialogFragment extends DialogFragment
             selected = CharacterMode.parse(state.getString("selected"));
             initial = state.getBundle("initial");
             drafts = state.getBundle("drafts");
-            switched = state.getBoolean("switched");
+            selectedAfterReset = state.getBoolean("selectedAfterReset");
             selections = state.getBundle("selections");
         }
         View view = View.inflate(requireContext(), R.layout.preference_dialog_character_set, null);
@@ -76,7 +76,8 @@ public class CharacterSetPreferenceDialogFragment extends DialogFragment
                         if (selected != mode) {
                             rememberSelection();
                             selected = mode;
-                            switched = true;
+                            // Selecting a missing value is an explicit request to restore it.
+                            selectedAfterReset = mode.custom() && !prefs.contains(mode.key);
                             refreshUntouchedDraft();
                             bind();
                         }
@@ -120,7 +121,9 @@ public class CharacterSetPreferenceDialogFragment extends DialogFragment
 
     @Override
     public void onSharedPreferenceChanged(SharedPreferences preferences, String key) {
-        if (selected.custom() && selected.key.equals(key) && refreshUntouchedDraft()) bind();
+        if (!selected.custom() || !selected.key.equals(key)) return;
+        selectedAfterReset = false;
+        if (refreshUntouchedDraft()) bind();
     }
 
     // Show the latest value when another window edits an untouched draft.
@@ -154,20 +157,21 @@ public class CharacterSetPreferenceDialogFragment extends DialogFragment
         out.putString("selected", selected.id);
         out.putBundle("initial", initial);
         out.putBundle("drafts", drafts);
-        out.putBoolean("switched", switched);
+        out.putBoolean("selectedAfterReset", selectedAfterReset);
     }
 
     private void save() {
         String text = drafts.getString(selected.id);
         if (!Graphemes.visible(text)) return;
         boolean edited = !text.equals(initial.getString(selected.id));
-        // Keep newer text from other windows unless the user edited this draft
-        // or explicitly selected a custom mode that another window cleared.
-        boolean restore =
-                switched && selected.custom() && !Graphemes.visible(selected.text(prefs.getAll()));
-        if (!edited && !restore && selected == original) return;
+        boolean missing = selected.custom() && !prefs.contains(selected.key);
+        if (!edited) {
+            // A reset after the last selection wins over an untouched, stale draft.
+            if (missing && !selectedAfterReset) return;
+            if (!missing && selected == original) return;
+        }
         SharedPreferences.Editor editor = prefs.edit();
-        if (selected.custom() && (edited || restore)) editor.putString(selected.key, text);
+        if (selected.custom() && (edited || missing)) editor.putString(selected.key, text);
         editor.putString(WallpaperSettings.MODE, selected.id).apply();
     }
 }
