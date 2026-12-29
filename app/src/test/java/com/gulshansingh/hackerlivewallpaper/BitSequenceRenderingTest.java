@@ -123,7 +123,7 @@ public class BitSequenceRenderingTest {
     public void highlightCountAppliesFromTheFrontInEveryMode() {
         prefs.edit().putBoolean(DEPTH, false).putInt(BITS, 6).putInt(SIZE, 40).apply();
         String text = "👩‍👩‍👧‍👧éWXYZ";
-        int[] colors = {0xffffff, 0xc0c0c0, 0xb1b1b1, 0x88aa88, 0x709970};
+        int[] colors = {0xffffff, 0xccffcc, 0x99ff99, 0x66ff66, 0x33ff33};
         for (CharacterMode mode : CharacterMode.values()) {
             prefs.edit().putBoolean(HIGHLIGHT, false).apply();
             Capture normal = render(mode, text);
@@ -150,10 +150,10 @@ public class BitSequenceRenderingTest {
         prefs.edit().putBoolean(HIGHLIGHT, true).apply();
         Capture shortText = render(CharacterMode.EXACT, "👩‍👩‍👧‍👧é");
         assertEquals(Arrays.asList("é", "👩‍👩‍👧‍👧"), shortText.symbols);
-        assertEquals(Arrays.asList(0xc0c0c0, 0xffffff), shortText.colors);
+        assertEquals(Arrays.asList(0xccffcc, 0xffffff), shortText.colors);
         assertEquals(5, WallpaperSettings.read(context).highlight().count());
         Capture longer = render(CharacterMode.EXACT, "ABCDEF");
-        assertEquals(0x709970, longer.colors.get(1).intValue());
+        assertEquals(0x33ff33, longer.colors.get(1).intValue());
     }
 
     @Test
@@ -220,9 +220,42 @@ public class BitSequenceRenderingTest {
             }
         }
         assertTrue(darkest < 64);
-        assertEquals(
-                Arrays.asList(0x4e4e4e, 0x3f3f3f, 0x000000),
-                render(CharacterMode.EXACT, "ABC").colors);
+        assertEquals(Arrays.asList(0, 0, 0), render(CharacterMode.EXACT, "ABC").colors);
+    }
+
+    @Test
+    @Config(sdk = 35)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void highlightedTrailDoesNotDipBelowTheFollowingCharacter() {
+        for (int foreground : new int[] {Color.GREEN, Color.WHITE, Color.BLACK}) {
+            int background = foreground == Color.BLACK ? Color.WHITE : Color.BLACK;
+            prefs.edit()
+                    .putBoolean(DEPTH, false)
+                    .putInt(SIZE, 36)
+                    .putString(MODE, CharacterMode.EXACT.id)
+                    .putString(CharacterMode.EXACT.key, "X".repeat(20))
+                    .putInt(FOREGROUND, foreground)
+                    .putInt(WallpaperSettings.BACKGROUND, background)
+                    .putBoolean(HIGHLIGHT, true)
+                    .putInt(HIGHLIGHT_COUNT, 5)
+                    .apply();
+            Bitmap image = Bitmap.createBitmap(48, 720, Bitmap.Config.ARGB_8888);
+            image.eraseColor(background);
+            column(720, new Random(42)).draw(new Canvas(image));
+            double previous = 1;
+            for (int row = 14; row < 20; row++) {
+                double peak = 1;
+                for (int y = row * 36 + 6; y < row * 36 + 34; y++)
+                    for (int x = 0; x < 32; x++)
+                        peak =
+                                Math.max(
+                                        peak,
+                                        androidx.core.graphics.ColorUtils.calculateContrast(
+                                                image.getPixel(x, y), background));
+                assertTrue("Contrast dropped at row " + row, peak > previous);
+                previous = peak;
+            }
+        }
     }
 
     @Test
@@ -234,7 +267,7 @@ public class BitSequenceRenderingTest {
                 .apply();
         Capture lit = render(CharacterMode.RANDOM, "X");
         assertEquals(
-                Arrays.asList(0x0000ff, 0x707099, 0x8888aa, 0xb1b1b1, 0xc0c0c0, 0xffffff),
+                Arrays.asList(0x0000ff, 0x3333ff, 0x6666ff, 0x9999ff, 0xccccff, 0xffffff),
                 lit.colors);
     }
 
@@ -564,7 +597,7 @@ public class BitSequenceRenderingTest {
             for (int i = 0; i < symbols.length; i++) {
                 int offset = symbols.length - 1 - i;
                 if (offset < 5) {
-                    int[] colors = {Color.WHITE, 0xffc0c0c0, 0xffb1b1b1, 0xff88aa88, 0xff709970};
+                    int[] colors = {Color.WHITE, 0xffccffcc, 0xff99ff99, 0xff66ff66, 0xff33ff33};
                     int[] glow = {0xf2ffffff, 0x73ffffff, 0x26ffffff};
                     paint.setColor(colors[offset]);
                     paint.setFakeBoldText(offset == 0);

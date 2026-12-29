@@ -82,21 +82,10 @@ final class BitSequence {
             columnWidth = measure.measureText("0");
         }
 
-        // Only the first three characters glow. Tint the next two toward the user's color.
+        // Blend toward the tip from the actual trail color. A fixed gray can dim bright trails.
         private int highlightColor(int offset) {
-            int shade =
-                    switch (offset) {
-                        case 0 -> 255;
-                        case 1 -> 192;
-                        case 2 -> 177;
-                        case 3 -> 157;
-                        default -> 134;
-                    };
-            if (darkHighlight) shade = 255 - shade;
-            int gray = Color.rgb(shade, shade, shade);
-            if (offset < 3) return gray;
-            return ColorUtils.blendARGB(
-                    gray, settings.colors().foreground(), offset == 3 ? .133f : .16f);
+            int tip = darkHighlight ? Color.BLACK : Color.WHITE;
+            return ColorUtils.blendARGB(settings.colors().foreground(), tip, (5 - offset) / 5f);
         }
 
         // Each offset has a fixed opacity. Reuse the paints without mutating them during drawing.

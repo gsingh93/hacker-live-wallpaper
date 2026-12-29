@@ -47,10 +47,11 @@ default column style is preserved while movement continues between symbol change
 - **Highlight Leading Characters** is off by default. **Characters to Highlight**
   selects the first 1–5 graphemes (default 5), up to the length of the column.
   Only the first is bold. When white has less than 3:1 contrast against the
-  background, the grayscale shades invert and the glow turns black. Otherwise
+  background, the tip and glow turn black. Otherwise
   the tip and glow stay white. The first three use glows at 95%, 45% and 15%
-  opacity with a radius of 8% of text size. The fourth and fifth transition
-  toward the chosen foreground color without a glow. Highlighting preserves the
+  opacity with a radius of 8% of text size. Each successive glyph mixes in 20%
+  more of the original foreground
+  color. The fourth and fifth have no glow. Highlighting preserves the
   normal fade, size and spacing. Clipping never promotes another character.
 - With depth off, baseline spacing equals the configured text size in pixels.
   Horizontal spacing is about two thirds of the measured width of the digit zero.
