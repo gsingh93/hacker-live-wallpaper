@@ -48,6 +48,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.DialogFragment;
 import androidx.preference.CheckBoxPreference;
+import androidx.preference.PreferenceGroupAdapter;
 import androidx.preference.PreferenceManager;
 import androidx.preference.PreferenceViewHolder;
 import androidx.preference.SeekBarPreference;
@@ -69,6 +70,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.fakes.RoboMenuItem;
 import org.robolectric.shadows.ShadowToast;
 
@@ -616,6 +618,27 @@ public class SettingsActivityTest {
             slider.onBindViewHolder(holder);
             assertEquals(value + "%", label.getText().toString());
         }
+    }
+
+    @Test
+    @Config(sdk = 35, qualifiers = "w360dp-h800dp-port")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void highlightTitleWrapsAtLargerFontSizes() {
+        RuntimeEnvironment.setFontScale(1.3f);
+        start();
+        var list = screen().getListView();
+        var adapter = (PreferenceGroupAdapter) list.getAdapter();
+        int position = adapter.getPreferenceAdapterPosition(HIGHLIGHT);
+        var holder = adapter.onCreateViewHolder(list, adapter.getItemViewType(position));
+        adapter.onBindViewHolder(holder, position);
+        View row = holder.itemView;
+        int width = Math.round(360 * context.getResources().getDisplayMetrics().density);
+        row.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), 0);
+        row.layout(0, 0, width, row.getMeasuredHeight());
+        TextView title = row.findViewById(android.R.id.title);
+        assertTrue(title.getLineCount() > 1);
+        for (int line = 0; line < title.getLineCount(); line++)
+            assertEquals(0, title.getLayout().getEllipsisCount(line));
     }
 
     @Test

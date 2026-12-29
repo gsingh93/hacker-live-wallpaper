@@ -79,6 +79,7 @@
     <CheckBoxPreference
         android:defaultValue="false"
         android:key="highlight_first_character"
+        custom:singleLineTitle="false"
         android:summary="@string/highlight_summary"
         android:title="@string/highlight_leading_characters" />
 
