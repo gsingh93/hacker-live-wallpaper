@@ -10,7 +10,7 @@
     <string name="background_color_dialog_title">Background Color</string>
     <string name="binary">Binary</string>
     <string name="matrix">Matrix</string>
-    <string name="random_chars">Custom (random characters)</string>
+    <string name="random_chars">Custom (random)</string>
     <string name="exact_text">Custom (exact text)</string>
     <string name="picker_unavailable">Unable to open the wallpaper picker on this device.</string>
     <string name="characters">Characters or exact text</string>

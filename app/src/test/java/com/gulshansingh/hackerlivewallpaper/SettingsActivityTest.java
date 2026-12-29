@@ -643,6 +643,29 @@ public class SettingsActivityTest {
     }
 
     @Test
+    @Config(sdk = 35, qualifiers = "w360dp-h800dp-port")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void customModeLabelsFitWithoutChangingSavedIdentifiers() {
+        RuntimeEnvironment.setFontScale(1.3f);
+        prefs.edit()
+                .putString(MODE, "Custom (random characters)")
+                .putString(CharacterMode.RANDOM.key, "ABC")
+                .apply();
+        start();
+        open(CHARACTERS);
+        assertEquals("ABC", input().getText().toString());
+        Spinner spinner = dialog().findViewById(R.id.preference_character_set_name);
+        for (CharacterMode mode : new CharacterMode[] {CharacterMode.EXACT, CharacterMode.RANDOM}) {
+            select(mode);
+            TextView label = (TextView) spinner.getSelectedView();
+            assertEquals(context.getString(mode.label), label.getText());
+            assertEquals(0, label.getLayout().getEllipsisCount(0));
+        }
+        confirm();
+        assertEquals("Custom (random characters)", prefs.getString(MODE, null));
+    }
+
+    @Test
     public void scrollPosition() {
         start();
         var list = screen().getListView();
