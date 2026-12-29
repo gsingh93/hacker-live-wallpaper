@@ -35,7 +35,8 @@ public class WallpaperRenderingTest {
                         Color.GREEN,
                         Color.BLACK,
                         false,
-                        false);
+                        false,
+                        5);
         BitSequence column =
                 new BitSequence(new BitSequence.Style(settings), 8, 144, new Random(42));
         column.advance(column.delayNanos());
@@ -55,6 +56,41 @@ public class WallpaperRenderingTest {
     }
 
     @Test
+    public void onlyTheRequestedLeadingCharactersBrighten() {
+        for (int count = 1; count <= 5; count++) {
+            WallpaperSettings settings =
+                    new WallpaperSettings(
+                            CharacterMode.EXACT,
+                            "XXXXXX",
+                            10,
+                            24,
+                            100,
+                            100,
+                            100,
+                            Color.GREEN,
+                            Color.BLACK,
+                            false,
+                            true,
+                            count);
+            BitSequence column =
+                    new BitSequence(new BitSequence.Style(settings), 8, 144, new Random(42));
+            column.advance(column.delayNanos());
+            column.y = 24;
+            Bitmap frame = render(column);
+            for (int i = 0; i < 6; i++) {
+                // Only the highlighted Xs contain red. Ignore the edges of neighboring rows.
+                int red = 0;
+                for (int y = i * 24 + 6; y < i * 24 + 21; y++) {
+                    for (int x = 8; x < 32; x++) {
+                        red = Math.max(red, Color.red(frame.getPixel(x, y)));
+                    }
+                }
+                assertEquals("count=" + count + ", row=" + i, i >= 6 - count, red > 10);
+            }
+        }
+    }
+
+    @Test
     public void denseExactTextKeepsItsFadeAtASectionBoundary() {
         WallpaperSettings settings =
                 new WallpaperSettings(
@@ -68,7 +104,8 @@ public class WallpaperRenderingTest {
                         Color.GREEN,
                         Color.BLACK,
                         false,
-                        false);
+                        false,
+                        5);
         BitSequence column =
                 new BitSequence(new BitSequence.Style(settings), 8, 144, new Random(42));
         column.advance(column.delayNanos());

@@ -8,6 +8,7 @@ import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FA
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FALL;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FOREGROUND;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.HIGHLIGHT;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.HIGHLIGHT_COUNT;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.MODE;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.SIZE;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.read;
@@ -66,7 +67,8 @@ public class BitSequenceStyleTest {
                         0xff00ff00,
                         0xff000000,
                         true,
-                        false),
+                        false,
+                        5),
                 read());
     }
 
@@ -93,6 +95,7 @@ public class BitSequenceStyleTest {
                 .putString(FADE, "invalid")
                 .putInt(DEPTH, 0)
                 .putString(HIGHLIGHT, "true")
+                .putString(HIGHLIGHT_COUNT, "4")
                 .putString(FOREGROUND, "red")
                 .putInt(CharacterMode.EXACT.key, 12)
                 .putInt(MODE, 1)
@@ -103,6 +106,7 @@ public class BitSequenceStyleTest {
         assertFalse(prefs.contains(CharacterMode.EXACT.key));
         assertTrue(prefs.getBoolean(DEPTH, false));
         assertFalse(prefs.getBoolean(HIGHLIGHT, true));
+        assertEquals(5, prefs.getInt(HIGHLIGHT_COUNT, 0));
         assertEquals(10, prefs.getInt(BITS, 0));
         assertEquals(100, prefs.getInt(FADE, 0));
     }
@@ -120,6 +124,21 @@ public class BitSequenceStyleTest {
         prefs.edit().putInt(FADE, 151).apply();
         WallpaperSettings.repair(context);
         assertEquals(150, prefs.getInt(FADE, 0));
+    }
+
+    @Test
+    public void highlightCountIsRepairedIndependentlyOfTheSwitch() {
+        prefs.edit().putBoolean(HIGHLIGHT, true).apply();
+        WallpaperSettings.repair(context);
+        assertTrue(read().highlight());
+        assertEquals(5, prefs.getInt(HIGHLIGHT_COUNT, 0));
+        prefs.edit().putInt(HIGHLIGHT_COUNT, 0).apply();
+        WallpaperSettings.repair(context);
+        assertEquals(1, prefs.getInt(HIGHLIGHT_COUNT, 0));
+        prefs.edit().putInt(HIGHLIGHT_COUNT, 99).apply();
+        WallpaperSettings.repair(context);
+        assertEquals(5, prefs.getInt(HIGHLIGHT_COUNT, 0));
+        assertTrue(read().highlight());
     }
 
     @Test

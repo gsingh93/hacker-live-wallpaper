@@ -9,6 +9,7 @@ import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FA
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FALL;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FOREGROUND;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.HIGHLIGHT;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.HIGHLIGHT_COUNT;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.MODE;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.PICKER;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.SIZE;
@@ -195,17 +196,35 @@ public class SettingsActivityTest {
     public void highlightIsOptInAndTracksExternalChanges() {
         start();
         CheckBoxPreference highlight = screen().findPreference(HIGHLIGHT);
+        SeekBarPreference count = screen().findPreference(HIGHLIGHT_COUNT);
         assertFalse(highlight.isChecked());
+        assertFalse(count.isEnabled());
+        assertEquals(1, count.getMin());
+        assertEquals(5, count.getMax());
+        assertEquals(5, count.getValue());
         highlight.performClick();
+        assertTrue(count.isEnabled());
+        count.setValue(3);
         rotate();
         assertTrue(read(context).highlight());
         highlight = screen().findPreference(HIGHLIGHT);
         assertTrue(highlight.isChecked());
+        count = screen().findPreference(HIGHLIGHT_COUNT);
+        assertTrue(count.isEnabled());
+        assertEquals(3, count.getValue());
         prefs.edit().putBoolean(HIGHLIGHT, false).apply();
         idle();
         assertFalse(highlight.isChecked());
+        assertFalse(count.isEnabled());
         highlight.performClick();
+        assertTrue(count.isEnabled());
+        assertEquals(3, count.getValue());
+        prefs.edit().putInt(HIGHLIGHT_COUNT, 1).apply();
+        idle();
+        assertEquals(1, count.getValue());
         reset(controller.get());
+        assertEquals(5, count.getValue());
+        assertFalse(count.isEnabled());
         assertFalse(highlight.isChecked());
         assertFalse(read(context).highlight());
     }
@@ -761,7 +780,8 @@ public class SettingsActivityTest {
                         0xff123456,
                         0xff654321,
                         false,
-                        false),
+                        false,
+                        5),
                 read(context));
         assertFalse(screen().findPreference(BITS).isEnabled());
         assertFalse(screen().findPreference(CHANGE).isEnabled());
@@ -773,6 +793,7 @@ public class SettingsActivityTest {
         var upgraded = new java.util.HashMap<String, Object>(before);
         upgraded.put(FADE, 100);
         upgraded.put(HIGHLIGHT, false);
+        upgraded.put(HIGHLIGHT_COUNT, 5);
         assertEquals(upgraded, prefs.getAll());
     }
 
@@ -888,7 +909,8 @@ public class SettingsActivityTest {
                     FOREGROUND,
                     BACKGROUND,
                     DEPTH,
-                    HIGHLIGHT
+                    HIGHLIGHT,
+                    HIGHLIGHT_COUNT
                 }) {
             assertNotNull(key, screen().findPreference(key));
         }

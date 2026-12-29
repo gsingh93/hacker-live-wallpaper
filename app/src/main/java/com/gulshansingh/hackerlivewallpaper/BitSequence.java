@@ -30,21 +30,21 @@ final class BitSequence {
 
     /** Computed once per surface configuration and shared only within that engine. */
     static final class Style {
+        private static final Paint[] NO_HIGHLIGHTS = new Paint[0];
+        private static final int[] GLOW_ALPHA = {242, 115, 38}; // 95%, 45%, 15%
+
         final WallpaperSettings settings;
         final float columnWidth;
         private final String[] symbols;
         private final int[] alpha;
-        private final int tipColor;
-        private final int glowColor;
+        private final SparseArray<Paint[]> highlights;
         private final SparseArray<Picture[]> sections;
         private final BlurMaskFilter blur = new BlurMaskFilter(3, BlurMaskFilter.Blur.NORMAL);
         private final BlurMaskFilter slightBlur = new BlurMaskFilter(2, BlurMaskFilter.Blur.NORMAL);
 
         Style(WallpaperSettings settings) {
             this.settings = settings;
-            tipColor = ColorUtils.blendARGB(settings.foreground(), Color.WHITE, .75f);
-            int tint = ColorUtils.blendARGB(settings.foreground(), Color.WHITE, .25f);
-            glowColor = ColorUtils.setAlphaComponent(tint, 0xb3);
+            highlights = settings.highlight() ? new SparseArray<>() : null;
             symbols = Graphemes.split(settings.text());
             int length =
                     settings.mode() == CharacterMode.EXACT ? symbols.length : settings.numBits();
@@ -73,10 +73,43 @@ final class BitSequence {
             columnWidth = measure.measureText("0");
         }
 
+        // Only the first three characters glow. Tint the next two toward the user's color.
+        private int highlightColor(int offset) {
+            return switch (offset) {
+                case 0 -> Color.WHITE;
+                case 1 -> 0xffc0c0c0;
+                case 2 -> 0xffb1b1b1;
+                case 3 -> ColorUtils.blendARGB(0xff9d9d9d, settings.foreground(), .133f);
+                default -> ColorUtils.blendARGB(0xff868686, settings.foreground(), .16f);
+            };
+        }
+
+        // Each offset has a fixed opacity. Reuse the paints without mutating them during drawing.
+        private Paint[] highlightsFor(int key, Paint base) {
+            if (highlights == null) return NO_HIGHLIGHTS;
+            Paint[] result = highlights.get(key);
+            if (result != null) return result;
+            result = new Paint[Math.min(settings.highlightCount(), alpha.length)];
+            for (int i = 0; i < result.length; i++) {
+                Paint glyph = new Paint();
+                glyph.setTextSize(base.getTextSize());
+                glyph.setMaskFilter(base.getMaskFilter());
+                glyph.setColor(highlightColor(i));
+                glyph.setAlpha(alpha[alpha.length - 1 - i]);
+                glyph.setFakeBoldText(i == 0);
+                if (i < GLOW_ALPHA.length) {
+                    int glow = ColorUtils.setAlphaComponent(Color.WHITE, GLOW_ALPHA[i]);
+                    glyph.setShadowLayer(base.getTextSize() * .08f, 0, 0, glow);
+                }
+                result[i] = glyph;
+            }
+            highlights.put(key, result);
+            return result;
+        }
+
         // Columns of the same size and blur can replay the same immutable drawing commands.
-        private Picture[] sectionsFor(int spacing, int blurLevel) {
+        private Picture[] sectionsFor(int key) {
             if (sections == null) return null;
-            int key = spacing * 3 + blurLevel;
             Picture[] result = sections.get(key);
             if (result == null) {
                 result = new Picture[(alpha.length + SECTION_SIZE - 1) / SECTION_SIZE];
@@ -91,7 +124,7 @@ final class BitSequence {
     private final int height;
     private final Random random;
     private final Paint paint = new Paint();
-    private final Paint tipPaint;
+    private Paint[] highlights;
     // Random columns use a circular buffer. Exact columns index the shared text in reverse.
     private final String[] trail;
     private Picture[] sections;
@@ -109,11 +142,6 @@ final class BitSequence {
         this.height = height;
         this.random = random;
         paint.setColor(style.settings.foreground());
-        tipPaint = style.settings.highlight() ? new Paint() : null;
-        if (tipPaint != null) {
-            tipPaint.setColor(style.tipColor);
-            tipPaint.setFakeBoldText(true);
-        }
         if (style.settings.mode() == CharacterMode.EXACT) {
             trail = null;
         } else {
@@ -136,12 +164,9 @@ final class BitSequence {
         paint.setTextSize(spacing);
         int blurLevel = depth > .93 ? 0 : depth > .87 ? 1 : 2;
         paint.setMaskFilter(blurLevel == 0 ? null : blurLevel == 1 ? style.slightBlur : style.blur);
-        sections = style.sectionsFor(spacing, blurLevel);
-        if (tipPaint != null) {
-            tipPaint.setTextSize(spacing);
-            tipPaint.setMaskFilter(paint.getMaskFilter());
-            tipPaint.setShadowLayer(spacing * .12f, 0, 0, style.glowColor);
-        }
+        int key = spacing * 3 + blurLevel;
+        sections = style.sectionsFor(key);
+        highlights = style.highlightsFor(key, paint);
         // Allow for glyph overhang, fallback fonts and the blur around the baseline.
         margin = 2 * spacing + 9;
         y = -spacing * style.alpha.length;
@@ -218,8 +243,14 @@ final class BitSequence {
         for (int i = start; i < end; i++) {
             String symbol =
                     trail == null ? style.symbols[length - 1 - i] : trail[(first + i) % length];
-            Paint glyph = tipPaint != null && i == length - 1 ? tipPaint : paint;
-            glyph.setAlpha(style.alpha[i]);
+            int offset = length - 1 - i;
+            Paint glyph;
+            if (offset < highlights.length) {
+                glyph = highlights[offset];
+            } else {
+                paint.setAlpha(style.alpha[i]);
+                glyph = paint;
+            }
             canvas.drawText(symbol, left, (float) (top + i * spacing), glyph);
         }
     }

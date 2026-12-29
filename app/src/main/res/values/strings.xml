@@ -27,6 +27,7 @@
     <string name="enable_depth">Enable Depth</string>
     <string name="fade_speed">Fade Speed</string>
     <string name="fade_summary">Higher values make the trail fade more quickly</string>
-    <string name="highlight_first_character">Highlight First Character</string>
-    <string name="highlight_summary">Brighten the leading character in each column and add a soft glow in the selected color</string>
+    <string name="highlight_leading_characters">Highlight Leading Characters</string>
+    <string name="highlight_count">Characters to Highlight</string>
+    <string name="highlight_summary">Brighten the front of each column with a soft white glow</string>
 </resources>

@@ -7,6 +7,7 @@ import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FA
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FALL;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FOREGROUND;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.HIGHLIGHT;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.HIGHLIGHT_COUNT;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.MODE;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.SIZE;
 
@@ -118,29 +119,50 @@ public class BitSequenceRenderingTest {
     }
 
     @Test
-    public void onlyTheLeadingGraphemeIsHighlightedInEveryMode() {
-        prefs.edit().putBoolean(DEPTH, false).putInt(BITS, 3).putInt(SIZE, 40).apply();
+    public void highlightCountAppliesFromTheFrontInEveryMode() {
+        prefs.edit().putBoolean(DEPTH, false).putInt(BITS, 6).putInt(SIZE, 40).apply();
+        String text = "👩‍👩‍👧‍👧éWXYZ";
+        int[] colors = {0xffffff, 0xc0c0c0, 0xb1b1b1, 0x88aa88, 0x709970};
         for (CharacterMode mode : CharacterMode.values()) {
             prefs.edit().putBoolean(HIGHLIGHT, false).apply();
-            Capture normal = render(mode, "👩‍👩‍👧‍👧éZ");
-            prefs.edit().putBoolean(HIGHLIGHT, true).apply();
-            Capture lit = render(mode, "👩‍👩‍👧‍👧éZ");
-            assertEquals(normal.symbols, lit.symbols);
-            assertEquals(normal.baselines, lit.baselines);
-            assertEquals(normal.alpha, lit.alpha);
-            assertEquals(Arrays.asList(40f, 40f, 40f), normal.sizes);
-            assertEquals(normal.sizes, lit.sizes);
-            assertEquals(Arrays.asList(0x00ff00, 0x00ff00, 0xbfffbf), lit.colors);
+            Capture normal = render(mode, text);
+            assertEquals(6, normal.symbols.size());
+            for (int count = 1; count <= 5; count++) {
+                prefs.edit().putBoolean(HIGHLIGHT, true).putInt(HIGHLIGHT_COUNT, count).apply();
+                Capture lit = render(mode, text);
+                assertEquals(normal.symbols, lit.symbols);
+                assertEquals(normal.baselines, lit.baselines);
+                assertEquals(normal.alpha, lit.alpha);
+                assertEquals(normal.sizes, lit.sizes);
+                for (int i = 0; i < 6; i++) {
+                    assertEquals(0x00ff00, normal.colors.get(i).intValue());
+                    int offset = 5 - i;
+                    int expected = offset < count ? colors[offset] : 0x00ff00;
+                    assertEquals(expected, lit.colors.get(i).intValue());
+                }
+            }
         }
+    }
+
+    @Test
+    public void shortTextUsesOnlyAvailableGraphemesWithoutLosingThePreference() {
+        prefs.edit().putBoolean(HIGHLIGHT, true).apply();
+        Capture shortText = render(CharacterMode.EXACT, "👩‍👩‍👧‍👧é");
+        assertEquals(Arrays.asList("é", "👩‍👩‍👧‍👧"), shortText.symbols);
+        assertEquals(Arrays.asList(0xc0c0c0, 0xffffff), shortText.colors);
+        assertEquals(5, WallpaperSettings.read(context).highlightCount());
+        Capture longer = render(CharacterMode.EXACT, "ABCDEF");
+        assertEquals(0x709970, longer.colors.get(1).intValue());
     }
 
     @Test
     @Config(sdk = 35)
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    public void highlightedTipHasATintedHaloAndKeepsTheTrailGreen() {
+    public void oneHighlightedCharacterHasAWhiteHaloAndKeepsTheTrailGreen() {
         prefs.edit()
                 .putBoolean(DEPTH, false)
                 .putBoolean(HIGHLIGHT, true)
+                .putInt(HIGHLIGHT_COUNT, 1)
                 .putInt(FADE, 150)
                 .putInt(SIZE, 48)
                 .putInt(BITS, 2)
@@ -162,7 +184,9 @@ public class BitSequenceRenderingTest {
                     tail = Math.max(tail, Color.green(pixel));
                 } else if (y > 48
                         && Color.red(pixel) > 5
-                        && Color.green(pixel) > 2 * Color.red(pixel)) {
+                        && Color.red(pixel) < 100
+                        && Color.green(pixel) == Color.red(pixel)
+                        && Color.blue(pixel) == Color.red(pixel)) {
                     halo = true;
                 }
             }
@@ -176,10 +200,12 @@ public class BitSequenceRenderingTest {
         prefs.edit()
                 .putBoolean(HIGHLIGHT, true)
                 .putInt(FOREGROUND, Color.BLUE)
-                .putInt(BITS, 2)
+                .putInt(BITS, 6)
                 .apply();
         Capture lit = render(CharacterMode.RANDOM, "X");
-        assertEquals(Arrays.asList(0x0000ff, 0xbfbfff), lit.colors);
+        assertEquals(
+                Arrays.asList(0x0000ff, 0x707099, 0x8888aa, 0xb1b1b1, 0xc0c0c0, 0xffffff),
+                lit.colors);
     }
 
     @Test
@@ -189,7 +215,7 @@ public class BitSequenceRenderingTest {
         assertFalse(clipped.symbols.isEmpty());
         for (int color : clipped.colors) assertEquals(0x00ff00, color);
         prefs.edit().putInt(BITS, 1).apply();
-        assertEquals(Arrays.asList(0xbfffbf), capture(column(100, new Random(42))).colors);
+        assertEquals(Arrays.asList(0xffffff), capture(column(100, new Random(42))).colors);
     }
 
     @Test
@@ -228,7 +254,7 @@ public class BitSequenceRenderingTest {
             Capture c = render(CharacterMode.RANDOM, "X");
             assertEquals(midpoints[i], c.alpha.get(4).intValue());
             assertEquals(240, c.alpha.get(9).intValue());
-            assertEquals(0xbfffbf, c.colors.get(9).intValue());
+            assertEquals(0xffffff, c.colors.get(9).intValue());
         }
     }
 
@@ -443,10 +469,15 @@ public class BitSequenceRenderingTest {
             paint.setColor(Color.GREEN);
             paint.setTextSize(16);
             for (int i = 0; i < symbols.length; i++) {
-                if (i == symbols.length - 1) {
-                    paint.setColor(0xffbfffbf);
-                    paint.setFakeBoldText(true);
-                    paint.setShadowLayer(16 * .12f, 0, 0, 0xb33fff3f);
+                int offset = symbols.length - 1 - i;
+                if (offset < 5) {
+                    int[] colors = {Color.WHITE, 0xffc0c0c0, 0xffb1b1b1, 0xff88aa88, 0xff709970};
+                    int[] glow = {0xf2ffffff, 0x73ffffff, 0x26ffffff};
+                    paint.setColor(colors[offset]);
+                    paint.setFakeBoldText(offset == 0);
+                    if (offset < glow.length) {
+                        paint.setShadowLayer(16 * .08f, 0, 0, glow[offset]);
+                    }
                 }
                 paint.setAlpha(Math.max(12, Math.round(240f * (i + 1) / symbols.length)));
                 direct.drawText(symbols[symbols.length - 1 - i], 12, top + 16 * i, paint);

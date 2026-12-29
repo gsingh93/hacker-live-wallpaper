@@ -41,10 +41,12 @@ default column style is preserved while movement continues between symbol change
   At 75%, 100% and 125%, the fifth glyph in a ten-character column has alpha
   155, 120 and 80 respectively. The leading glyph always reaches 240.
   Movement and character timing are independent of fade.
-- **Highlight First Character** is off by default. When enabled, only the leading
-  glyph becomes bold. It keeps its normal size and spacing. The glyph mixes the
-  selected color with 75% white and the glow mixes it with 25% white. Once the
-  glyph leaves the screen, the remaining trail keeps its normal style.
+- **Highlight Leading Characters** is off by default. **Characters to Highlight**
+  selects the first 1–5 graphemes (default 5), up to the length of the column.
+  Only the first is bold. The first three use white glows at 95%, 45% and 15%
+  opacity with a radius of 8% of text size. The fourth and fifth transition
+  toward the chosen foreground color without a glow. Highlighting preserves the
+  normal fade, size and spacing. Clipping never promotes another character.
 - With depth off, baseline spacing equals the configured text size in pixels.
   Horizontal spacing is about two thirds of the measured width of the digit zero.
   Depth makes more distant columns smaller, slower and blurrier. Keep the staggered
@@ -66,9 +68,10 @@ default column style is preserved while movement continues between symbol change
    updates after repeated surface creation and destruction.
 4. In Matrix and exact text, compare Fade Speed at 25%, 75%, 100%, 125%
    and 150%. At 25% the tail should stay brighter. At 150% it should dim faster.
-   Toggle Highlight First Character with depth on and off. Check a single glyph
-   and a long column.
-   Reset to Defaults should restore the linear fade and turn the highlight off.
+   Toggle Highlight Leading Characters with depth on and off. Try counts 1, 3
+   and 5 on a single glyph and a long column. Switch highlighting off and back
+   on to check the count is retained. Reset to Defaults should restore the
+   linear fade, turn highlighting off and reset the count to 5.
 5. Run the README build, Robolectric suite, lint and connected tests. Keep
    Android 7 support and confirm the wallpaper still appears in the system picker.
 

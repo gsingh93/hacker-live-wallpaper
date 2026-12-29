@@ -2,13 +2,18 @@
 
 Falling columns of binary digits, katakana or custom text for Android 7.0 and newer. [Google Play](https://play.google.com/store/apps/details?id=com.gulshansingh.hackerlivewallpaper)
 
-## Trail appearance in 1.9.0
+## Trail appearance
 
 **Fade Speed** ranges from 25% to 150%. A lower value keeps more of each trail
-bright. The default 100% preserves the original fade. **Highlight First Character**
-brightens the leading character and adds a soft glow tinted with the selected
-color. The highlight is off by default.
-Both controls work in all four character modes, including exact text.
+bright. The default 100% preserves the original fade.
+
+Turn on **Highlight Leading Characters** to brighten the front of each column.
+Use **Characters to Highlight** to choose 1–5 characters (default 5). The first
+three can glow, and the next two blend into your chosen color. Short columns
+use only the characters available. Turning highlighting off keeps your count.
+
+Highlighting is off by default. Both effects work in all four character modes,
+including exact text.
 
 ## Build and test
 

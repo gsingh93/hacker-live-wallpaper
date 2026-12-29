@@ -74,6 +74,15 @@
         android:defaultValue="false"
         android:key="highlight_first_character"
         android:summary="@string/highlight_summary"
-        android:title="@string/highlight_first_character" />
+        android:title="@string/highlight_leading_characters" />
+
+    <SeekBarPreference
+        android:key="highlight_count"
+        android:dependency="highlight_first_character"
+        android:title="@string/highlight_count"
+        android:defaultValue="@integer/default_highlight_count"
+        android:max="@integer/max_highlight_count"
+        custom:min="@integer/min_highlight_count"
+        custom:showSeekBarValue="true" />
 
 </PreferenceScreen>
