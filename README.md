@@ -69,8 +69,6 @@ Robolectric downloads Android runtimes for APIs 24, 26, 33, 35, 36 and 37 on the
 
 GitHub Actions runs settings and rendering tests on an Android 15 (API 35) emulator after the debug, Beta and unsigned release checks pass. They check dialog recreation, drag the color wheel, and compare rendered pixels for fading, smooth movement and stepped movement. To run them locally with a connected device or emulator (API 24 or newer), use `./gradlew :app:connectedDebugAndroidTest`.
 
-See [Wallpaper animation checks](docs/animation.md) for timing, appearance, lifecycle checks and device profiling instructions.
-
 ### Test alongside the Play Store app
 
 Build and install a debug-signed copy with its own application ID
