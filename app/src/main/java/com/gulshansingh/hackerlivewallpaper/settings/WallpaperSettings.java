@@ -41,6 +41,12 @@ public record WallpaperSettings(
     public static final String HIGHLIGHT = "highlight_first_character";
     public static final String HIGHLIGHT_COUNT = "highlight_count";
 
+    /** The editor remembers the count while disabled, but it cannot affect a rendered frame. */
+    public WallpaperSettings forRendering() {
+        if (highlight.enabled) return this;
+        return new WallpaperSettings(mode, text, trail, motion, colors, new Highlight(false, 0));
+    }
+
     public static void reset(Context context) {
         SharedPreferences.Editor editor =
                 PreferenceManager.getDefaultSharedPreferences(context).edit();

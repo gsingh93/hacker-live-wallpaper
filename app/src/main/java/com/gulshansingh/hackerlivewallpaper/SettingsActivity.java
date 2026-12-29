@@ -99,8 +99,6 @@ public class SettingsActivity extends AppCompatActivity {
         if (item.getItemId() != R.id.menu_reset_to_defaults)
             return super.onOptionsItemSelected(item);
         WallpaperSettings.reset(this);
-        ((SettingsFragment) getSupportFragmentManager().findFragmentById(R.id.fragment_container))
-                .refresh();
         return true;
     }
 
@@ -126,6 +124,7 @@ public class SettingsActivity extends AppCompatActivity {
     public static class SettingsFragment extends PreferenceFragmentCompat
             implements SharedPreferences.OnSharedPreferenceChangeListener {
         private SharedPreferences prefs;
+        private WallpaperSettings displayed;
 
         @Override
         public void onCreatePreferences(Bundle state, String rootKey) {
@@ -150,6 +149,7 @@ public class SettingsActivity extends AppCompatActivity {
         @Override
         public void onStop() {
             prefs.unregisterOnSharedPreferenceChangeListener(this);
+            displayed = null;
             super.onStop();
         }
 
@@ -158,29 +158,34 @@ public class SettingsActivity extends AppCompatActivity {
             refresh();
         }
 
-        void refresh() {
+        private void refresh() {
+            // One edit (especially a reset) can notify once per key, all with the same values.
             WallpaperSettings settings = read(requireContext());
+            if (settings.equals(displayed)) return;
+            displayed = settings;
             CharacterMode mode = settings.mode();
+            WallpaperSettings.Trail trail = settings.trail();
+            WallpaperSettings.Motion motion = settings.motion();
             SeekBarPreference bits = findPreference(BITS);
             bits.setTitle(mode.countTitle());
             bits.setSummary(mode.countSummary());
             bits.setEnabled(mode != CharacterMode.EXACT);
-            bits.setValue(settings.trail().numBits());
-            this.<SeekBarPreference>findPreference(SIZE).setValue(settings.trail().textSize());
-            this.<SeekBarPreference>findPreference(FALL).setValue(settings.motion().fallingSpeed());
+            bits.setValue(trail.numBits());
+            this.<SeekBarPreference>findPreference(SIZE).setValue(trail.textSize());
+            this.<SeekBarPreference>findPreference(FALL).setValue(motion.fallingSpeed());
             SeekBarPreference change = findPreference(CHANGE);
             change.setTitle(mode.changeSpeedTitle());
-            change.setSummary(mode.changeSpeedSummary(settings.motion().stepped()));
-            change.setEnabled(mode != CharacterMode.EXACT || settings.motion().stepped());
-            change.setValue(settings.motion().changeBitSpeed());
+            change.setSummary(mode.changeSpeedSummary(motion.stepped()));
+            change.setEnabled(mode != CharacterMode.EXACT || motion.stepped());
+            change.setValue(motion.changeBitSpeed());
             CheckBoxPreference steps = findPreference(STEPPED);
-            steps.setChecked(settings.motion().stepped());
+            steps.setChecked(motion.stepped());
             steps.setSummary(
                     mode == CharacterMode.EXACT
                             ? R.string.exact_stepped_summary
                             : R.string.stepped_summary);
-            this.<SeekBarPreference>findPreference(FADE).setValue(settings.trail().fadeSpeed());
-            this.<CheckBoxPreference>findPreference(DEPTH).setChecked(settings.trail().depth());
+            this.<SeekBarPreference>findPreference(FADE).setValue(trail.fadeSpeed());
+            this.<CheckBoxPreference>findPreference(DEPTH).setChecked(trail.depth());
             this.<CheckBoxPreference>findPreference(HIGHLIGHT)
                     .setChecked(settings.highlight().enabled());
             this.<SeekBarPreference>findPreference(HIGHLIGHT_COUNT)

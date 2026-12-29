@@ -4,6 +4,8 @@ import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.BA
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.BITS;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.DEPTH;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FALL;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.HIGHLIGHT;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.HIGHLIGHT_COUNT;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.SIZE;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.STEPPED;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.read;
@@ -137,6 +139,23 @@ public class WallpaperAnimationTest {
         frame(600650);
         assertEquals(3, surface.posts);
         assertEquals(36, surface.lastY, 0);
+    }
+
+    @Test
+    public void inactiveHighlightCountDoesNotRestartFallingColumns() {
+        start();
+        frame(200);
+        assertEquals(36, surface.lastY, .001);
+        prefs.edit().putInt(HIGHLIGHT_COUNT, 2).apply();
+        animation.configure(read(context));
+        frame(300);
+        assertEquals(72, surface.lastY, .001);
+        assertEquals(2, read(context).highlight().count());
+        prefs.edit().putBoolean(HIGHLIGHT, true).apply();
+        animation.configure(read(context));
+        frame(400);
+        assertEquals(-36, surface.lastY, .001);
+        assertEquals(2, read(context).forRendering().highlight().count());
     }
 
     @Test

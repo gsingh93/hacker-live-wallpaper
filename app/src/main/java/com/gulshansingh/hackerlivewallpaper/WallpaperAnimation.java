@@ -33,9 +33,10 @@ final class WallpaperAnimation implements Choreographer.FrameCallback {
         this.random = random;
     }
 
-    void configure(WallpaperSettings settings) {
-        if (settings.equals(this.settings)) return;
-        this.settings = settings;
+    void configure(WallpaperSettings preferences) {
+        WallpaperSettings next = preferences.forRendering();
+        if (next.equals(settings)) return;
+        settings = next;
         rebuild();
     }
 
