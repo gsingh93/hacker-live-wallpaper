@@ -112,4 +112,18 @@ internal testing first. Verify the wallpaper preview, settings dialogs and
 an in-place update before promoting the same build to production. Google Play
 signs the APKs delivered to devices.
 
-[MIT license](LICENSE)
+## License
+
+Copyright © 2013 Violet Sorelle
+
+You may redistribute and modify Hacker Live Wallpaper under the
+[GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`).
+The app comes without warranty. Earlier versions distributed under the MIT
+license remain available under those terms. The Gradle wrapper and third-party
+libraries retain their own licenses.
+
+For each binary release, publish the corresponding source at no charge.
+Include the exact app revision, build scripts, and sources for the bundled
+libraries, with their license and attribution notices. Link to the matching
+source archive from the Play listing and any other download page. Keep the
+archive available for as long as the binaries are offered.

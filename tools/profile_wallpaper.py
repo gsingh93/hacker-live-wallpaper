@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
 """Sample a running Beta wallpaper over ADB without changing device settings."""
 
 import argparse
