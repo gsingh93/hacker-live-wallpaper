@@ -112,26 +112,58 @@ public class BitSequenceRenderingTest {
     }
 
     @Test
+    @Config(sdk = {35, 37})
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void binaryAndMatrixKeepOriginalSpacingAtEverySize() {
+        Paint measure = new Paint();
+        for (CharacterMode mode :
+                new CharacterMode[] {CharacterMode.BINARY, CharacterMode.MATRIX}) {
+            prefs.edit().putString(MODE, mode.id).apply();
+            for (int size = 10; size <= 100; size++) {
+                measure.setTextSize(size);
+                prefs.edit().putInt(SIZE, size).apply();
+                assertEquals(
+                        measure.measureText("0") / 1.5,
+                        new BitSequence.TextLayout(WallpaperSettings.read(context)).columnSpacing,
+                        0);
+            }
+        }
+    }
+
+    @Test
+    @Config(sdk = {35, 37})
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void largerCustomTextNeverPacksMoreColumnsIntoTheSameWidth() {
+        for (CharacterMode mode : new CharacterMode[] {CharacterMode.RANDOM, CharacterMode.EXACT}) {
+            for (String text : new String[] {"android", "abcdef", "010", "iii", "W猫👩‍👩‍👧‍👧"}) {
+                prefs.edit().putString(MODE, mode.id).putString(mode.key, text).apply();
+                double previous = 0;
+                for (int size = 10; size <= 100; size++) {
+                    prefs.edit().putInt(SIZE, size).apply();
+                    double spacing =
+                            new BitSequence.TextLayout(WallpaperSettings.read(context))
+                                    .columnSpacing;
+                    assertTrue(mode + " " + text + " at size " + size, spacing >= previous);
+                    previous = spacing;
+                }
+            }
+        }
+    }
+
+    @Test
     @Config(sdk = 35)
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    public void customColumnsFitWideGraphemesWithoutChangingBuiltInSpacing() {
+    public void customSpacingFitsWholeGraphemesWithTheOriginalMinimumGap() {
         Paint measure = new Paint();
         measure.setTextSize(36);
-        double original = measure.measureText("0") / 1.5;
-        for (CharacterMode mode : CharacterMode.values()) {
+        double minimum = measure.measureText("0") / 1.5;
+        for (CharacterMode mode : new CharacterMode[] {CharacterMode.RANDOM, CharacterMode.EXACT}) {
             prefs.edit().putInt(SIZE, 36).putString(MODE, mode.id).apply();
-            if (mode.custom()) prefs.edit().putString(mode.key, "010").apply();
-            assertEquals(
-                    original,
-                    new BitSequence.TextLayout(WallpaperSettings.read(context)).columnSpacing,
-                    .001);
-            if (!mode.custom()) continue;
-            for (String symbol : new String[] {"W", "猫", "👩‍👩‍👧‍👧"}) {
-                prefs.edit().putString(mode.key, "0" + symbol + "0").apply();
+            for (String symbol : new String[] {"i", "0", "a", "W", "猫", "👩‍👩‍👧‍👧"}) {
+                prefs.edit().putString(mode.key, "i" + symbol + "i").apply();
                 double spacing =
                         new BitSequence.TextLayout(WallpaperSettings.read(context)).columnSpacing;
-                assertTrue(spacing > original);
-                assertEquals(Math.ceil(measure.measureText(symbol)), spacing, .001);
+                assertEquals(Math.max(minimum, Math.ceil(measure.measureText(symbol))), spacing, 0);
             }
         }
     }

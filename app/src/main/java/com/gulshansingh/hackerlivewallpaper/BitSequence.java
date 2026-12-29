@@ -39,15 +39,15 @@ final class BitSequence {
             symbols = Graphemes.split(settings.text());
             Paint measure = new Paint();
             measure.setTextSize(settings.trail().textSize());
-            float digit = measure.measureText("0");
-            float widest = digit;
+            // Keep the original fractional spacing for Binary and Matrix.
+            double spacing = Math.max(1.0, measure.measureText("0") / 1.5);
             if (settings.mode().custom()) {
-                // Measure each distinct grapheme once, including full emoji sequences.
+                // A one-pixel difference from "0" must not switch the entire density rule.
+                // Allow a full advance for each distinct grapheme, including joined emoji.
                 for (String symbol : new HashSet<>(Arrays.asList(symbols)))
-                    widest = Math.max(widest, measure.measureText(symbol));
+                    spacing = Math.max(spacing, Math.ceil(measure.measureText(symbol)));
             }
-            // Preserve the dense original columns for binary, katakana and narrow custom text.
-            columnSpacing = widest > digit ? Math.ceil(widest) : Math.max(1.0, digit / 1.5);
+            columnSpacing = spacing;
         }
     }
 
