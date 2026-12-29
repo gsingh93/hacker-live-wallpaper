@@ -20,6 +20,9 @@
     <string name="falling_speed">Falling Speed</string>
     <string name="bit_change_speed">Bit Change Speed</string>
     <string name="character_change_speed">Character Change Speed</string>
+    <string name="stepped_movement">Stepped Movement</string>
+    <string name="stepped_summary">Move in distinct jumps as characters change</string>
+    <string name="step_speed">Step Speed</string>
     <string name="text_size">Text Size</string>
     <string name="character_set">Character Set</string>
     <string name="selected_color">Selected color %1$s</string>

@@ -12,8 +12,11 @@ default column style is preserved while movement continues between symbol change
   pixels per second equal text size × falling speed percentage / 10. Depth uses
   the original 0.8–1.0 scale, with speed multiplied by its fourth power.
 - Random columns independently accumulate fractional character changes at
-  change speed percentage / 10 symbols per second. Exact text disables both
-  the count and change speed controls and preserves their saved values.
+  change speed percentage / 10 symbols per second. Smooth movement is the default.
+  With **Stepped Movement**, a column jumps at each symbol change. Each jump
+  covers one full interval of travel, including fractional pixels. Exact text
+  keeps the same characters and uses **Step Speed** for the jump frequency.
+  The speed slider is disabled for smooth exact text and retains its value.
 - Hidden engines cancel callbacks. An explicit system redraw request can still
   paint a single buffer before visibility. On resume the first frame restores the
   previous position. A display stall over 250 ms advances one nominal frame
@@ -21,7 +24,7 @@ default column style is preserved while movement continues between symbol change
 - A surface resize or settings change rebuilds the columns. Surface destruction
   releases them and engine destruction also removes the settings listener.
 - Frames with no pixel or character changes need no canvas. If every column
-  is waiting, the next callback waits for the earliest entrance. Long exact
+  is waiting, the next callback waits for the earliest entrance or step. Long exact
   trails share text and opacity values. At 64 or more graphemes and text size
   24 or smaller, each engine records 32-glyph sections as they enter view.
   Columns with the same size and blur reuse those sections. The cache is
@@ -54,6 +57,8 @@ default column style is preserved while movement continues between symbol change
 - At size 36, falling speed 100% and depth off, expect about 360 pixels of travel
   per second. Changing character speed from 50% to 200% should change the symbol
   rate from about 5 to 20 changes per second while travel stays constant.
+  With stepping enabled, expect 72 pixels per jump at 50%, 36 at 100% and 18
+  at 200%. Check that characters and positions change together.
 
 ## Device acceptance checks
 

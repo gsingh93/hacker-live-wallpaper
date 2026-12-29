@@ -5,6 +5,7 @@ import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.BI
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.DEPTH;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.FALL;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.SIZE;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.STEPPED;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.read;
 
 import static org.junit.Assert.assertEquals;
@@ -118,6 +119,24 @@ public class WallpaperAnimationTest {
         animation.resize(surface.holder, 1, 1000);
         animation.setVisible(true);
         frame(0);
+    }
+
+    @Test
+    public void steppedColumnsOnlyPostOnStepsAndResumeWithoutReplayingStalls() {
+        prefs.edit().putBoolean(STEPPED, true).apply();
+        animation.configure(read(context));
+        delay = 500;
+        start();
+        frame(550);
+        assertEquals(1, surface.posts);
+        frame(600);
+        assertEquals(2, surface.posts);
+        assertEquals(0, surface.lastY, 0);
+        frame(650);
+        assertEquals(2, surface.posts);
+        frame(600650);
+        assertEquals(3, surface.posts);
+        assertEquals(36, surface.lastY, 0);
     }
 
     @Test

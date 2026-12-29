@@ -31,7 +31,11 @@ public enum CharacterMode {
 
     @StringRes
     public int changeSpeedTitle() {
-        return this == BINARY ? R.string.bit_change_speed : R.string.character_change_speed;
+        return switch (this) {
+            case BINARY -> R.string.bit_change_speed;
+            case EXACT -> R.string.step_speed;
+            default -> R.string.character_change_speed;
+        };
     }
 
     @StringRes

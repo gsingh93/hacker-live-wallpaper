@@ -32,6 +32,12 @@
         android:key="change_bit_speed"
         android:title="@string/bit_change_speed" />
 
+    <CheckBoxPreference
+        android:defaultValue="false"
+        android:key="stepped_movement"
+        android:title="@string/stepped_movement"
+        android:summary="@string/stepped_summary" />
+
     <com.gulshansingh.hackerlivewallpaper.settings.PercentSeekBarPreference
         android:key="fade_speed"
         android:title="@string/fade_speed"

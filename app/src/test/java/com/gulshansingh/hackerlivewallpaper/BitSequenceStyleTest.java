@@ -11,6 +11,7 @@ import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.HI
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.HIGHLIGHT_COUNT;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.MODE;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.SIZE;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.STEPPED;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.read;
 
 import static org.junit.Assert.assertArrayEquals;
@@ -63,6 +64,7 @@ public class BitSequenceStyleTest {
                         36,
                         100,
                         100,
+                        false,
                         100,
                         0xff00ff00,
                         0xff000000,
@@ -93,6 +95,7 @@ public class BitSequenceStyleTest {
                 .putString(BITS, "x")
                 .putBoolean(SIZE, false)
                 .putString(FADE, "invalid")
+                .putString(STEPPED, "true")
                 .putInt(DEPTH, 0)
                 .putString(HIGHLIGHT, "true")
                 .putString(HIGHLIGHT_COUNT, "4")
@@ -104,6 +107,7 @@ public class BitSequenceStyleTest {
         assertEquals("x", prefs.getString(BITS, null));
         WallpaperSettings.repair(context);
         assertFalse(prefs.contains(CharacterMode.EXACT.key));
+        assertFalse(prefs.getBoolean(STEPPED, true));
         assertTrue(prefs.getBoolean(DEPTH, false));
         assertFalse(prefs.getBoolean(HIGHLIGHT, true));
         assertEquals(5, prefs.getInt(HIGHLIGHT_COUNT, 0));

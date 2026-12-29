@@ -12,6 +12,7 @@ import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.HI
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.HIGHLIGHT_COUNT;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.PICKER;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.SIZE;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.STEPPED;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.read;
 
 import android.app.WallpaperManager;
@@ -168,8 +169,9 @@ public class SettingsActivity extends AppCompatActivity {
             this.<SeekBarPreference>findPreference(FALL).setValue(settings.fallingSpeed());
             SeekBarPreference change = findPreference(CHANGE);
             change.setTitle(mode.changeSpeedTitle());
-            change.setEnabled(mode != CharacterMode.EXACT);
+            change.setEnabled(mode != CharacterMode.EXACT || settings.stepped());
             change.setValue(settings.changeBitSpeed());
+            this.<CheckBoxPreference>findPreference(STEPPED).setChecked(settings.stepped());
             this.<SeekBarPreference>findPreference(FADE).setValue(settings.fadeSpeed());
             this.<CheckBoxPreference>findPreference(DEPTH).setChecked(settings.depth());
             this.<CheckBoxPreference>findPreference(HIGHLIGHT).setChecked(settings.highlight());

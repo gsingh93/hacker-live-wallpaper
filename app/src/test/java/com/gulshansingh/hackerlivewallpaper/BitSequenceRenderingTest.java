@@ -10,6 +10,7 @@ import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.HI
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.HIGHLIGHT_COUNT;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.MODE;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.SIZE;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.STEPPED;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -302,6 +303,69 @@ public class BitSequenceRenderingTest {
         assertEquals(10, c.symbols.size());
         for (String symbol : c.symbols)
             assertTrue(symbol.equals("👩‍👩‍👧‍👧") || symbol.equals("é"));
+    }
+
+    @Test
+    public void steppedMovementChangesPositionAndSymbolTogether() {
+        prefs.edit()
+                .putBoolean(STEPPED, true)
+                .putBoolean(DEPTH, false)
+                .putInt(BITS, 3)
+                .putString(MODE, CharacterMode.RANDOM.id)
+                .putString(CharacterMode.RANDOM.key, "ABCD")
+                .apply();
+        BitSequence seq = column(1000, new CountingRandom());
+        assertFalse(seq.advance(99_999_999));
+        assertEquals(36, seq.y, 0);
+        assertEquals(Arrays.asList("A", "B", "C"), capture(seq).symbols);
+        assertEquals(1, seq.nanosUntilUpdate());
+        assertTrue(seq.advance(1));
+        assertEquals(72, seq.y, 0);
+        assertEquals(Arrays.asList("B", "C", "D"), capture(seq).symbols);
+        assertTrue(seq.advance(215_000_000));
+        assertEquals(144, seq.y, 0);
+        assertEquals(Arrays.asList("D", "A", "B"), capture(seq).symbols);
+        assertEquals(85_000_000, seq.nanosUntilUpdate());
+    }
+
+    @Test
+    public void steppedExactTextHoldsBetweenJumpsAndKeepsItsOrder() {
+        prefs.edit()
+                .putBoolean(STEPPED, true)
+                .putBoolean(DEPTH, false)
+                .putInt(CHANGE, 50)
+                .putString(MODE, CharacterMode.EXACT.id)
+                .putString(CharacterMode.EXACT.key, "ABC")
+                .apply();
+        BitSequence seq = column(1000, new CountingRandom());
+        assertFalse(seq.advance(150_000_000));
+        assertEquals(36, seq.y, 0);
+        assertTrue(seq.advance(50_000_000));
+        assertEquals(108, seq.y, 0);
+        assertEquals(Arrays.asList("C", "B", "A"), capture(seq).symbols);
+        assertFalse(seq.advance(199_999_999));
+        assertEquals(108, seq.y, 0);
+    }
+
+    @Test
+    public void steppedTravelPreservesFractionalRatesAndDepthOverUnevenFrames() {
+        for (int speed : new int[] {50, 100, 137, 200}) {
+            prefs.edit()
+                    .putBoolean(STEPPED, true)
+                    .putBoolean(DEPTH, true)
+                    .putInt(FALL, 73)
+                    .putInt(CHANGE, speed)
+                    .apply();
+            CountingRandom random = new CountingRandom();
+            BitSequence seq = column(10000, random);
+            int initial = random.changes;
+            for (int i = 0; i < 100; i++) {
+                seq.advance(17_000_000);
+                seq.advance(83_000_000);
+            }
+            assertEquals(speed, random.changes - initial);
+            assertEquals(36 + 36 * 73 * Math.pow(.9, 4), seq.y, .0001);
+        }
     }
 
     @Test

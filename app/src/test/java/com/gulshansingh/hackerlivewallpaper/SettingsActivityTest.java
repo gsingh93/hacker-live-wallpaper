@@ -13,6 +13,7 @@ import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.HI
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.MODE;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.PICKER;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.SIZE;
+import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.STEPPED;
 import static com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings.read;
 
 import static org.junit.Assert.assertEquals;
@@ -193,6 +194,40 @@ public class SettingsActivityTest {
     }
 
     @Test
+    public void steppedMovementUsesTheExistingRateForExactTextAndResetsToSmooth() {
+        prefs.edit()
+                .putString(MODE, CharacterMode.EXACT.id)
+                .putString(CharacterMode.EXACT.key, "ABC")
+                .putInt(CHANGE, 137)
+                .apply();
+        start();
+        CheckBoxPreference steps = screen().findPreference(STEPPED);
+        assertFalse(steps.isChecked());
+        assertModeLabels(CharacterMode.EXACT);
+        steps.performClick();
+        assertTrue(screen().findPreference(CHANGE).isEnabled());
+        assertFalse(screen().findPreference(BITS).isEnabled());
+        rotate();
+        assertTrue(read(context).stepped());
+        SeekBarPreference speed = screen().findPreference(CHANGE);
+        assertEquals(context.getString(R.string.step_speed), speed.getTitle());
+        assertEquals(137, speed.getValue());
+        assertTrue(speed.isEnabled());
+        speed.setValue(75);
+        prefs.edit().putBoolean(STEPPED, false).apply();
+        idle();
+        assertFalse(speed.isEnabled());
+        assertEquals(75, read(context).changeBitSpeed());
+        screen().findPreference(STEPPED).performClick();
+        assertTrue(speed.isEnabled());
+        assertEquals(75, speed.getValue());
+        reset(controller.get());
+        assertFalse(read(context).stepped());
+        assertFalse(screen().<CheckBoxPreference>findPreference(STEPPED).isChecked());
+        assertModeLabels(CharacterMode.BINARY);
+    }
+
+    @Test
     public void highlightIsOptInAndTracksExternalChanges() {
         start();
         CheckBoxPreference highlight = screen().findPreference(HIGHLIGHT);
@@ -253,7 +288,11 @@ public class SettingsActivityTest {
                 screen().findPreference(BITS).getTitle());
         assertEquals(
                 context.getString(
-                        binary ? R.string.bit_change_speed : R.string.character_change_speed),
+                        switch (mode) {
+                            case BINARY -> R.string.bit_change_speed;
+                            case EXACT -> R.string.step_speed;
+                            default -> R.string.character_change_speed;
+                        }),
                 screen().findPreference(CHANGE).getTitle());
         assertEquals(
                 context.getString(
@@ -776,6 +815,7 @@ public class SettingsActivityTest {
                         48,
                         75,
                         120,
+                        false,
                         100,
                         0xff123456,
                         0xff654321,
@@ -791,6 +831,7 @@ public class SettingsActivityTest {
         dialog().cancel();
         idle();
         var upgraded = new java.util.HashMap<String, Object>(before);
+        upgraded.put(STEPPED, false);
         upgraded.put(FADE, 100);
         upgraded.put(HIGHLIGHT, false);
         upgraded.put(HIGHLIGHT_COUNT, 5);
@@ -904,6 +945,7 @@ public class SettingsActivityTest {
                     SIZE,
                     FALL,
                     CHANGE,
+                    STEPPED,
                     FADE,
                     CHARACTERS,
                     FOREGROUND,

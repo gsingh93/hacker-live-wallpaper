@@ -2,6 +2,14 @@
 
 Falling columns of binary digits, katakana or custom text for Android 7.0 and newer. [Google Play](https://play.google.com/store/apps/details?id=com.gulshansingh.hackerlivewallpaper)
 
+## Movement
+
+Columns fall smoothly by default. Turn on **Stepped Movement** to make each
+column jump when its characters change. **Falling Speed** controls overall
+travel. Raising **Bit Change Speed** or **Character Change Speed** makes the
+jumps smaller and more frequent. For exact text, **Step Speed** sets the
+frequency without changing the text.
+
 ## Trail appearance
 
 **Fade Speed** ranges from 25% to 150%. A lower value keeps more of each trail

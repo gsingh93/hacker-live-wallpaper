@@ -124,10 +124,10 @@ final class WallpaperAnimation implements Choreographer.FrameCallback {
         idleNanos = Long.MAX_VALUE;
         for (BitSequence column : columns) {
             dirty |= column.advance(step);
-            idleNanos = Math.min(idleNanos, column.delayNanos());
+            idleNanos = Math.min(idleNanos, column.nanosUntilUpdate());
         }
         if (dirty) redraw();
-        // If every column is waiting offscreen, sleep until the first entrance.
+        // Sleep until the next entrance or step when no column is moving smoothly.
         postFrame(dirty ? 0 : idleNanos / 1_000_000L);
     }
 

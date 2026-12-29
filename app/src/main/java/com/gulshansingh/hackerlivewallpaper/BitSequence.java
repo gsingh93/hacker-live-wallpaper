@@ -177,6 +177,11 @@ final class BitSequence {
         return delayNanos;
     }
 
+    long nanosUntilUpdate() {
+        if (!style.settings.stepped()) return delayNanos;
+        return delayNanos + (CHANGE_UNITS - changePhase) / style.settings.changeBitSpeed();
+    }
+
     /** Returns true when the surface may need repainting, including when the tail leaves. */
     boolean advance(long elapsedNanos) {
         if (elapsedNanos <= delayNanos) {
@@ -185,23 +190,30 @@ final class BitSequence {
         }
         elapsedNanos -= delayNanos;
         delayNanos = 0;
+        // A step and its symbol change share one clock, including any partial interval.
+        boolean stepped = style.settings.stepped();
+        int speed = style.settings.changeBitSpeed();
+        long changes = 0;
+        if (trail != null || stepped) {
+            changePhase += elapsedNanos * speed;
+            changes = changePhase / CHANGE_UNITS;
+            changePhase %= CHANGE_UNITS;
+        }
+        if (stepped && changes == 0) return false;
+
         long previousPixel = Math.round(y);
-        y += pixelsPerSecond * elapsedNanos / 1_000_000_000.0;
+        double travelNanos = stepped ? changes * (double) CHANGE_UNITS / speed : elapsedNanos;
+        y += pixelsPerSecond * travelNanos / 1_000_000_000.0;
         if (y > height + margin) {
             reset();
             return true;
         }
-        boolean changed = previousPixel != Math.round(y);
-        if (trail != null) {
-            changePhase += elapsedNanos * style.settings.changeBitSpeed();
-            while (changePhase >= CHANGE_UNITS) {
-                changed = true;
-                changePhase -= CHANGE_UNITS;
-                trail[first] = nextSymbol();
-                first = (first + 1) % trail.length;
-            }
+        if (trail == null || changes == 0) return previousPixel != Math.round(y);
+        for (long i = 0; i < changes; i++) {
+            trail[first] = nextSymbol();
+            first = (first + 1) % trail.length;
         }
-        return changed;
+        return true;
     }
 
     void draw(Canvas canvas) {

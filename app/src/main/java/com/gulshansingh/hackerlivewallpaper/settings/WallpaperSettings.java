@@ -17,6 +17,7 @@ public record WallpaperSettings(
         int textSize,
         int fallingSpeed,
         int changeBitSpeed,
+        boolean stepped,
         int fadeSpeed,
         int foreground,
         int background,
@@ -32,6 +33,7 @@ public record WallpaperSettings(
     public static final String SIZE = "text_size";
     public static final String FALL = "falling_speed";
     public static final String CHANGE = "change_bit_speed";
+    public static final String STEPPED = "stepped_movement";
     public static final String FADE = "fade_speed";
     public static final String DEPTH = "enable_depth";
     // Keep the original switch key when upgrading from 1.9.0.
@@ -67,6 +69,7 @@ public record WallpaperSettings(
             }
         }
         if (!settings.mode.id.equals(values.get(MODE))
+                || !Boolean.valueOf(settings.stepped).equals(values.get(STEPPED))
                 || !Boolean.valueOf(settings.depth).equals(values.get(DEPTH))
                 || !Boolean.valueOf(settings.highlight).equals(values.get(HIGHLIGHT))
                 || !Integer.valueOf(settings.highlightCount).equals(values.get(HIGHLIGHT_COUNT))
@@ -89,6 +92,7 @@ public record WallpaperSettings(
                 .putInt(SIZE, textSize)
                 .putInt(FALL, fallingSpeed)
                 .putInt(CHANGE, changeBitSpeed)
+                .putBoolean(STEPPED, stepped)
                 .putInt(FADE, fadeSpeed)
                 .putInt(FOREGROUND, foreground)
                 .putInt(BACKGROUND, background)
@@ -124,6 +128,7 @@ public record WallpaperSettings(
                         R.integer.default_change_bit_speed,
                         R.integer.min_speed,
                         R.integer.max_speed),
+                Boolean.TRUE.equals(values.get(STEPPED)),
                 reader.range(
                         FADE,
                         R.integer.default_fade_speed,
