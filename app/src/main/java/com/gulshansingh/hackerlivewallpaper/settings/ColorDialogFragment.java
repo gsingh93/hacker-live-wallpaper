@@ -39,13 +39,15 @@ public class ColorDialogFragment extends DialogFragment
         WallpaperSettings settings = WallpaperSettings.read(requireContext());
         color = edited ? state.getInt("color") : savedColor(settings);
         wheelColor = edited ? state.getInt("wheelColor") : color;
-        content = View.inflate(requireContext(), R.layout.color_dialog, null);
+        View root = View.inflate(requireContext(), R.layout.color_dialog, null);
+        content = root;
         ColorPickerView picker = content.findViewById(R.id.wheel);
         picker.attachBrightnessSlider(content.findViewById(R.id.brightness));
         picker.setColorListener(
                 (ColorListener)
                         (value, fromUser) -> {
-                            if (!fromUser) return;
+                            // The wheel posts touch notifications, even with zero debounce.
+                            if (!fromUser || content != root) return;
                             edited = true;
                             wheelColor = picker.getPureColor();
                             color = value | 0xff000000;
@@ -87,10 +89,12 @@ public class ColorDialogFragment extends DialogFragment
         // RGB black carries no hue. Restore the wheel independently of the slider.
         picker.setInitialColor(wheelColor);
         if (wheelColor != color) {
+            View root = content;
             float[] hsv = new float[3];
             android.graphics.Color.colorToHSV(color, hsv);
             picker.post(
                     () -> {
+                        if (content != root) return;
                         picker.getBrightnessSlider().setSelectorByHalfSelectorPosition(hsv[2]);
                         picker.fireColorListener(color, false);
                     });
@@ -112,8 +116,11 @@ public class ColorDialogFragment extends DialogFragment
 
     @Override
     public void onDestroyView() {
+        if (content != null) {
+            content.<ColorPickerView>findViewById(R.id.wheel).setColorListener(null);
+            content = null;
+        }
         super.onDestroyView();
-        content = null;
     }
 
     @Override

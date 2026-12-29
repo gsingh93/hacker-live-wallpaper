@@ -667,6 +667,49 @@ public class SettingsActivityTest {
         return ((ColorDrawable) dialog().findViewById(R.id.swatch).getBackground()).getColor();
     }
 
+    private void touchWheelWithoutDrainingCallbacks() {
+        View wheel = dialog().findViewById(R.id.wheel);
+        MotionEvent down =
+                MotionEvent.obtain(
+                        0,
+                        1,
+                        MotionEvent.ACTION_DOWN,
+                        wheel.getWidth() * .5f,
+                        wheel.getHeight() * .6f,
+                        0);
+        assertTrue(wheel.dispatchTouchEvent(down));
+        down.recycle();
+    }
+
+    @Test
+    @Config(sdk = 35)
+    public void queuedWheelTouchCannotUpdateRecreatedDialog() {
+        start();
+        open(FOREGROUND);
+        int original = swatch();
+        touchWheelWithoutDrainingCallbacks();
+        rotate();
+        assertEquals(original, swatch());
+        adjustBrightness();
+        int selected = swatch();
+        assertNotEquals(original, selected);
+        confirm();
+        assertEquals(selected, read(context).foreground());
+    }
+
+    @Test
+    @Config(sdk = 35)
+    public void queuedWheelTouchCannotUpdateDismissedDialog() {
+        start();
+        open(FOREGROUND);
+        int original = swatch();
+        touchWheelWithoutDrainingCallbacks();
+        ((DialogFragment) screen().getChildFragmentManager().findFragmentByTag("editor"))
+                .dismissNow();
+        idle();
+        assertEquals(original, read(context).foreground());
+    }
+
     private void adjustBrightness() {
         adjustBrightness(0.4f);
     }
