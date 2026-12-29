@@ -24,6 +24,12 @@ use only the characters available. Turning highlighting off keeps your count.
 Highlighting is off by default. Both effects work in all four character modes,
 including exact text.
 
+## Colors
+
+Choose a color with the wheel and brightness slider, or type a six-digit RGB
+hex value such as `#00FF00` or `00FF00`. If the preview is black, raise
+brightness to see the selected hue. Tap **OK** to save or **Cancel** to discard.
+
 ## Resetting settings
 
 Choose **Reset to Defaults** from the three-dot menu and confirm with **Reset**.

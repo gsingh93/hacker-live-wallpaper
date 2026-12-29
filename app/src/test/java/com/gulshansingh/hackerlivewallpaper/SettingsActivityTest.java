@@ -930,6 +930,67 @@ public class SettingsActivityTest {
     }
 
     @Test
+    public void hexEntryAcceptsBothFormatsAndKeepsExactRgbAcrossRotation() {
+        start();
+        open(BACKGROUND);
+        EditText hex = dialog().findViewById(R.id.color_hex);
+        hex.setText("0ab3fE");
+        idle();
+        assertTrue(ok().isEnabled());
+        assertEquals(0xff0ab3fe, swatch());
+        assertEquals(Color.BLACK, read(context).colors().background());
+        rotate();
+        assertEquals(0xff0ab3fe, swatch());
+        confirm();
+        assertEquals(0xff0ab3fe, read(context).colors().background());
+        open(FOREGROUND);
+        dialog().<EditText>findViewById(R.id.color_hex).setText("#112233");
+        idle();
+        confirm();
+        assertEquals(0xff112233, read(context).colors().foreground());
+    }
+
+    @Test
+    public void incompleteHexSurvivesRotationAndCancelLeavesColorUntouched() {
+        start();
+        open(FOREGROUND);
+        EditText hex = dialog().findViewById(R.id.color_hex);
+        for (String invalid : new String[] {"", "#abc", "12345z", "12345678", "#1234"}) {
+            hex.setText(invalid);
+            assertFalse(ok().isEnabled());
+            assertEquals(Color.GREEN, swatch());
+        }
+        rotate();
+        assertFalse(ok().isEnabled());
+        hex = dialog().findViewById(R.id.color_hex);
+        assertEquals("#1234", hex.getText().toString());
+        hex.append("56");
+        assertTrue(ok().isEnabled());
+        assertEquals(0xff123456, swatch());
+        dialog().cancel();
+        idle();
+        assertEquals(Color.GREEN, read(context).colors().foreground());
+    }
+
+    @Test
+    public void brightnessUsesEnteredHueAndReplacesIncompleteHex() {
+        start();
+        open(FOREGROUND);
+        EditText hex = dialog().findViewById(R.id.color_hex);
+        hex.setText("#0000FF");
+        idle();
+        hex.setText("00");
+        assertFalse(ok().isEnabled());
+        adjustBrightness(.5f);
+        assertTrue(ok().isEnabled());
+        assertTrue(Color.blue(swatch()) > 100 && Color.blue(swatch()) < 155);
+        assertEquals(0, Color.green(swatch()));
+        assertEquals(0, Color.red(swatch()));
+        assertEquals(String.format("#%06X", swatch() & 0xffffff), hex.getText().toString());
+        confirm();
+    }
+
+    @Test
     public void selectedColorIsReadableInDialogAndSettings() {
         start();
         assertEquals("#000000", screen().findPreference(BACKGROUND).getSummary());
@@ -940,7 +1001,8 @@ public class SettingsActivityTest {
         idle();
         assertEquals("#0ABCDE", hex.getText().toString());
         assertEquals(
-                context.getString(R.string.selected_color, "#0ABCDE"), hex.getContentDescription());
+                context.getString(R.string.selected_color, "#0ABCDE"),
+                dialog().findViewById(R.id.swatch).getContentDescription());
         adjustBrightness();
         String draft = hex.getText().toString();
         assertNotEquals("#0ABCDE", draft);
@@ -949,7 +1011,8 @@ public class SettingsActivityTest {
         hex = dialog().findViewById(R.id.color_hex);
         assertEquals(draft, hex.getText().toString());
         assertEquals(
-                context.getString(R.string.selected_color, draft), hex.getContentDescription());
+                context.getString(R.string.selected_color, draft),
+                dialog().findViewById(R.id.swatch).getContentDescription());
         confirm();
         assertEquals(draft, screen().findPreference(FOREGROUND).getSummary());
     }

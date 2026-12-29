@@ -6,6 +6,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:focusableInTouchMode="true"
         android:padding="16dp"
         android:gravity="center"
         android:orientation="vertical">
@@ -19,14 +20,27 @@
 
             <include layout="@layout/color_swatch" />
 
-            <TextView
-                android:id="@+id/color_hex"
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="12dp"
-                android:fontFamily="monospace"
-                android:textDirection="ltr"
-                android:textAppearance="?android:attr/textAppearanceMedium" />
+                android:hint="@string/hex_color">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/color_hex"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ems="8"
+                    android:fontFamily="monospace"
+                    android:imeOptions="actionDone"
+                    android:importantForAutofill="no"
+                    android:inputType="textCapCharacters|textNoSuggestions"
+                    android:saveEnabled="false"
+                    android:selectAllOnFocus="true"
+                    android:singleLine="true"
+                    android:textDirection="ltr" />
+            </com.google.android.material.textfield.TextInputLayout>
         </LinearLayout>
 
         <!-- Reserve the hint's space so adjusting brightness never moves the slider. -->

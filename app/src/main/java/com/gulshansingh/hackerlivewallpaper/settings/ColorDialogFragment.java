@@ -4,7 +4,11 @@ import android.app.Dialog;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextUtils;
+import android.text.TextWatcher;
 import android.view.View;
+import android.widget.EditText;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
@@ -15,8 +19,13 @@ import com.gulshansingh.hackerlivewallpaper.R;
 import com.skydoves.colorpickerview.ColorPickerView;
 import com.skydoves.colorpickerview.listeners.ColorListener;
 
+import java.util.regex.Pattern;
+
 public class ColorDialogFragment extends DialogFragment
         implements SharedPreferences.OnSharedPreferenceChangeListener {
+    private static final Pattern RGB = Pattern.compile("#?[0-9a-fA-F]{6}");
+    private String hexDraft;
+    private boolean updatingHex;
     private SharedPreferences prefs;
     private String key;
     private View content;
@@ -40,6 +49,7 @@ public class ColorDialogFragment extends DialogFragment
         WallpaperSettings settings = WallpaperSettings.read(requireContext());
         color = edited ? state.getInt("color") : savedColor(settings);
         wheelColor = edited ? state.getInt("wheelColor") : color;
+        hexDraft = edited ? state.getString("hexDraft") : null;
         View root = View.inflate(requireContext(), R.layout.color_dialog, null);
         content = root;
         ColorPickerView picker = content.findViewById(R.id.wheel);
@@ -52,11 +62,41 @@ public class ColorDialogFragment extends DialogFragment
                             // The wheel posts touch notifications, even with zero debounce.
                             if (!fromUser || content != root) return;
                             edited = true;
+                            hexDraft = null;
                             wheelColor = picker.getPureColor();
                             color = value | 0xff000000;
                             showPreview();
                         });
         showSelection();
+        EditText hex = root.findViewById(R.id.color_hex);
+        hex.addTextChangedListener(
+                new TextWatcher() {
+                    @Override
+                    public void beforeTextChanged(
+                            CharSequence s, int start, int count, int after) {}
+
+                    @Override
+                    public void onTextChanged(CharSequence s, int start, int before, int count) {}
+
+                    @Override
+                    public void afterTextChanged(Editable text) {
+                        if (updatingHex || content != root) return;
+                        edited = true;
+                        hexDraft = text.toString();
+                        if (!validHex()) {
+                            updateHint();
+                            return;
+                        }
+                        // Keep the typed RGB exact even if the wheel rounds it to a nearby pixel.
+                        color =
+                                wheelColor =
+                                        Color.parseColor(
+                                                hexDraft.startsWith("#")
+                                                        ? hexDraft
+                                                        : "#" + hexDraft);
+                        showSelection();
+                    }
+                });
         return new AlertDialog.Builder(requireContext())
                 .setTitle(
                         WallpaperSettings.FOREGROUND.equals(key)
@@ -67,7 +107,7 @@ public class ColorDialogFragment extends DialogFragment
                 .setPositiveButton(
                         android.R.string.ok,
                         (dialog, which) -> {
-                            if (edited) prefs.edit().putInt(key, color).apply();
+                            if (edited && validHex()) prefs.edit().putInt(key, color).apply();
                         })
                 .create();
     }
@@ -78,14 +118,34 @@ public class ColorDialogFragment extends DialogFragment
                 : settings.colors().background();
     }
 
+    private boolean validHex() {
+        return hexDraft == null || RGB.matcher(hexDraft).matches();
+    }
+
+    private void updateHint() {
+        boolean valid = validHex();
+        TextView hint = content.findViewById(R.id.color_hint);
+        hint.setText(valid ? R.string.zero_brightness : R.string.invalid_hex);
+        hint.setVisibility(!valid || color == Color.BLACK ? View.VISIBLE : View.INVISIBLE);
+        if (getDialog() instanceof AlertDialog dialog
+                && dialog.getButton(AlertDialog.BUTTON_POSITIVE) != null)
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(valid);
+    }
+
     private void showPreview() {
-        content.findViewById(R.id.swatch).setBackgroundColor(color);
-        content.findViewById(R.id.color_hint)
-                .setVisibility(color == Color.BLACK ? View.VISIBLE : View.INVISIBLE);
-        TextView value = content.findViewById(R.id.color_hex);
         String hex = ColorPreference.hex(color);
-        value.setText(hex);
-        value.setContentDescription(getString(R.string.selected_color, hex));
+        View swatch = content.findViewById(R.id.swatch);
+        swatch.setBackgroundColor(color);
+        swatch.setContentDescription(getString(R.string.selected_color, hex));
+        EditText field = content.findViewById(R.id.color_hex);
+        String display = hexDraft == null ? hex : hexDraft;
+        if (!TextUtils.equals(display, field.getText())) {
+            updatingHex = true;
+            field.setText(display);
+            field.setSelection(display.length());
+            updatingHex = false;
+        }
+        updateHint();
     }
 
     private void showSelection() {
@@ -111,6 +171,7 @@ public class ColorDialogFragment extends DialogFragment
         super.onStart();
         prefs.registerOnSharedPreferenceChangeListener(this);
         refresh();
+        updateHint();
     }
 
     @Override
@@ -152,5 +213,6 @@ public class ColorDialogFragment extends DialogFragment
         out.putInt("color", color);
         out.putInt("wheelColor", wheelColor);
         out.putBoolean("edited", edited);
+        out.putString("hexDraft", hexDraft);
     }
 }

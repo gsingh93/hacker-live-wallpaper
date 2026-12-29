@@ -16,6 +16,8 @@
     <string name="characters">Characters or exact text</string>
     <string name="wheel">Color wheel</string>
     <string name="brightness">Brightness</string>
+    <string name="hex_color">Hex color</string>
+    <string name="invalid_hex">Enter six hex digits, e.g. #00FF00</string>
     <string name="zero_brightness">Raise brightness to see the color</string>
     <string name="set_as_wallpaper">Set as wallpaper</string>
     <string name="number_of_bits">Number of Bits</string>
