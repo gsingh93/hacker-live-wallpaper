@@ -2,6 +2,7 @@ package com.gulshansingh.hackerlivewallpaper.settings;
 
 import android.app.Dialog;
 import android.content.SharedPreferences;
+import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.TextView;
@@ -79,6 +80,8 @@ public class ColorDialogFragment extends DialogFragment
 
     private void showPreview() {
         content.findViewById(R.id.swatch).setBackgroundColor(color);
+        content.findViewById(R.id.color_hint)
+                .setVisibility(color == Color.BLACK ? View.VISIBLE : View.INVISIBLE);
         TextView value = content.findViewById(R.id.color_hex);
         String hex = ColorPreference.hex(color);
         value.setText(hex);
@@ -93,7 +96,7 @@ public class ColorDialogFragment extends DialogFragment
         if (wheelColor != color) {
             View root = content;
             float[] hsv = new float[3];
-            android.graphics.Color.colorToHSV(color, hsv);
+            Color.colorToHSV(color, hsv);
             picker.post(
                     () -> {
                         if (content != root) return;

@@ -29,6 +29,17 @@
                 android:textAppearance="?android:attr/textAppearanceMedium" />
         </LinearLayout>
 
+        <!-- Reserve the hint's space so adjusting brightness never moves the slider. -->
+        <TextView
+            android:id="@+id/color_hint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:accessibilityLiveRegion="polite"
+            android:gravity="center"
+            android:text="@string/zero_brightness"
+            android:textAppearance="?android:attr/textAppearanceSmall"
+            android:visibility="invisible" />
+
         <com.gulshansingh.hackerlivewallpaper.settings.ColorControls
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

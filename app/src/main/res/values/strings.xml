@@ -16,6 +16,7 @@
     <string name="characters">Characters or exact text</string>
     <string name="wheel">Color wheel</string>
     <string name="brightness">Brightness</string>
+    <string name="zero_brightness">Raise brightness to see the color</string>
     <string name="set_as_wallpaper">Set as wallpaper</string>
     <string name="number_of_bits">Number of Bits</string>
     <string name="number_of_characters">Number of Characters</string>

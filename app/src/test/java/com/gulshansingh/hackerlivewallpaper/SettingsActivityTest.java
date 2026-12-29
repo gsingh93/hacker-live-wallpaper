@@ -911,6 +911,25 @@ public class SettingsActivityTest {
     }
 
     @Test
+    public void blackShowsBrightnessHintWithoutMovingSlider() {
+        start();
+        open(BACKGROUND);
+        View hint = dialog().findViewById(R.id.color_hint);
+        View slider = dialog().findViewById(R.id.brightness);
+        assertEquals(View.VISIBLE, hint.getVisibility());
+        int[] before = new int[2];
+        slider.getLocationOnScreen(before);
+        adjustBrightness(.7f);
+        assertEquals(View.INVISIBLE, hint.getVisibility());
+        int[] after = new int[2];
+        slider.getLocationOnScreen(after);
+        assertEquals(before[1], after[1]);
+        adjustBrightness(0);
+        rotate();
+        assertEquals(View.VISIBLE, dialog().findViewById(R.id.color_hint).getVisibility());
+    }
+
+    @Test
     public void selectedColorIsReadableInDialogAndSettings() {
         start();
         assertEquals("#000000", screen().findPreference(BACKGROUND).getSummary());
