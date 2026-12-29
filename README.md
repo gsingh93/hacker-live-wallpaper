@@ -2,13 +2,30 @@
 
 Falling columns of binary digits, katakana or custom text for Android 7.0 and newer. [Google Play](https://play.google.com/store/apps/details?id=com.gulshansingh.hackerlivewallpaper)
 
+## Character sets
+
+Open **Character Set** to choose what falls down the screen.
+
+- **Binary** shows zeros and ones.
+- **Matrix** shows half-width katakana.
+- **Custom (random)** picks characters from the text you enter.
+- **Custom (exact text)** repeats your text in each column. The first character
+  leads at the bottom. The text determines the column length, so the count
+  slider is disabled.
+
+The two custom modes remember separate texts. Both leave room for the widest
+character, including emoji. Binary and Matrix keep their original column spacing.
+
 ## Movement
 
 Columns fall smoothly by default. Turn on **Stepped Movement** to make each
-column jump when its characters change. **Falling Speed** controls overall
-travel. Raising **Bit Change Speed** or **Character Change Speed** makes the
-jumps smaller and more frequent. For exact text, **Step Speed** sets the
-frequency without changing the text.
+column jump when its characters change. **Falling Speed** controls how fast
+columns travel in either mode.
+
+**Bit Change Speed** or **Character Change Speed** controls how often new
+characters appear. In stepped mode, raising this setting makes the jumps smaller
+and more frequent. For exact text, **Step Speed** controls how often the column
+jumps and is available only when **Stepped Movement** is on.
 
 ## Trail appearance
 
@@ -21,8 +38,11 @@ Use **Characters to Highlight** to choose 1–5 characters (default 5). The firs
 three can glow. The highlight blends gradually into your chosen color. Short columns
 use only the characters available. Turning highlighting off keeps your count.
 
-Highlighting is off by default. Both effects work in all four character modes,
-including exact text.
+Highlighting is off by default. Set **Characters to Highlight** to **1** to
+highlight just the tip.
+
+Changes to colors, highlights and fade take effect without restarting the
+falling columns.
 
 ## Colors
 
@@ -85,6 +105,17 @@ unzip -tq "$apk"
 "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk"
 ```
 
-Before uploading a new build, check that its version code is higher than every previous upload in Google Play Console, including internal testing releases.
+## Build an unsigned Play bundle
+
+Check that the version code in `app/build.gradle.kts` is higher than every
+previous upload in Play Console, including internal tests.
+
+```sh
+./gradlew --no-daemon :app:lintRelease :app:bundleRelease
+```
+
+Gradle writes the unsigned bundle to `app/build/outputs/bundle/release/app-release.aab`.
+Sign it locally with your registered upload key before uploading it to Play
+Console. Google Play signs the APKs delivered to devices.
 
 [MIT license](LICENSE)
