@@ -10,24 +10,7 @@
         android:gravity="center"
         android:orientation="vertical">
 
-        <com.gulshansingh.hackerlivewallpaper.settings.ColorControls
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical">
-
-            <com.skydoves.colorpickerview.ColorPickerView
-                android:id="@+id/wheel"
-                android:contentDescription="@string/wheel"
-                android:layout_width="match_parent"
-                android:layout_height="@dimen/wheel_height" />
-
-            <com.skydoves.colorpickerview.sliders.BrightnessSlideBar
-                android:id="@+id/brightness"
-                android:contentDescription="@string/brightness"
-                android:layout_width="match_parent"
-                android:layout_height="48dp" />
-        </com.gulshansingh.hackerlivewallpaper.settings.ColorControls>
-
+        <!-- Keep a visible scroll target above the wheel, which consumes drag gestures. -->
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -45,5 +28,23 @@
                 android:textDirection="ltr"
                 android:textAppearance="?android:attr/textAppearanceMedium" />
         </LinearLayout>
+
+        <com.gulshansingh.hackerlivewallpaper.settings.ColorControls
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <com.skydoves.colorpickerview.ColorPickerView
+                android:id="@+id/wheel"
+                android:contentDescription="@string/wheel"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/wheel_height" />
+
+            <com.skydoves.colorpickerview.sliders.BrightnessSlideBar
+                android:id="@+id/brightness"
+                android:contentDescription="@string/brightness"
+                android:layout_width="match_parent"
+                android:layout_height="48dp" />
+        </com.gulshansingh.hackerlivewallpaper.settings.ColorControls>
     </LinearLayout>
 </ScrollView>

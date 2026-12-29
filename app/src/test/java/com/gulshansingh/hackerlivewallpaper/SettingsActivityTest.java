@@ -732,17 +732,56 @@ public class SettingsActivityTest {
 
     @Test
     @Config(qualifiers = "w480dp-h240dp-land")
-    public void compactColorDialogScrollsToSwatchAndKeepsButtonsVisible() {
+    public void compactCharacterDialogCanScrollToEditableText() {
+        start();
+        open(CHARACTERS);
+        select(CharacterMode.EXACT);
+        input().setText("first\nsecond\nthird\nfourth\nfifth");
+        idle();
+        ScrollView scroll = dialog().findViewById(R.id.character_scroll);
+        scroll.fullScroll(View.FOCUS_DOWN);
+        idle();
+        assertTrue(input().getHeight() >= input().getLineHeight());
+        assertTrue(input().getGlobalVisibleRect(new android.graphics.Rect()));
+        assertTrue(ok().getGlobalVisibleRect(new android.graphics.Rect()));
+        confirm();
+        assertEquals("first\nsecond\nthird\nfourth\nfifth", read(context).text());
+    }
+
+    @Test
+    @Config(qualifiers = "w480dp-h240dp-land")
+    public void compactColorDialogCanSwipeFromPreviewWithoutChangingColor() {
         start();
         open(FOREGROUND);
         ScrollView scroll = dialog().findViewById(R.id.color_scroll);
-        View swatch = dialog().findViewById(R.id.swatch);
-        assertTrue(scroll.getHeight() > 0);
-        assertTrue(scroll.canScrollVertically(1));
-        scroll.scrollTo(0, scroll.getChildAt(0).getHeight());
+        View preview = dialog().findViewById(R.id.color_hex);
+        android.graphics.Rect rect = new android.graphics.Rect();
+        assertTrue(preview.getLocalVisibleRect(rect));
+        scroll.offsetDescendantRectToMyCoords(preview, rect);
+        int initial = swatch();
+        long now = android.os.SystemClock.uptimeMillis();
+        for (int i = 0; i <= 5; i++) {
+            int action =
+                    i == 0
+                            ? MotionEvent.ACTION_DOWN
+                            : i == 5 ? MotionEvent.ACTION_UP : MotionEvent.ACTION_MOVE;
+            MotionEvent event =
+                    MotionEvent.obtain(
+                            now,
+                            now + i * 20,
+                            action,
+                            rect.centerX(),
+                            rect.bottom * (1f - .18f * i) - 1,
+                            0);
+            scroll.dispatchTouchEvent(event);
+            event.recycle();
+        }
+        idle();
         assertTrue(scroll.getScrollY() > 0);
-        assertTrue(swatch.getGlobalVisibleRect(new android.graphics.Rect()));
-        assertTrue(ok().getGlobalVisibleRect(new android.graphics.Rect()));
+        assertEquals(initial, swatch());
+        scroll.scrollTo(0, scroll.getChildAt(0).getHeight());
+        assertTrue(dialog().findViewById(R.id.brightness).getGlobalVisibleRect(rect));
+        assertTrue(ok().getGlobalVisibleRect(rect));
         adjustBrightness();
         int draft = swatch();
         assertNotEquals(0xff00ff00, draft);
