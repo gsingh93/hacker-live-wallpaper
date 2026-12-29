@@ -22,9 +22,10 @@ default column style is preserved while movement continues between symbol change
   previous position. A display stall over 250 ms advances one nominal frame
   instead of replaying missed changes. Intentional stagger delays remain intact.
 - Color, highlight and fade edits preserve positions, characters and timing.
-  A surface resize or change to motion, text or geometry rebuilds the columns.
-  Surface destruction
-  releases them and engine destruction also removes the settings listener.
+  Each engine reuses the split graphemes and measured column spacing for these
+  edits, then refreshes the paints and recorded text. A surface resize or change
+  to motion, text or geometry rebuilds the columns. Surface destruction releases
+  them and engine destruction also removes the settings listener.
 - Frames with no pixel or character changes need no canvas. If every column
   is waiting, the next callback waits for the earliest entrance or step. Long exact
   trails share text and opacity values. At 64 or more graphemes and text size

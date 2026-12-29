@@ -30,14 +30,34 @@ final class BitSequence {
     // At 100%, a new symbol enters every 100 ms. Keep the fractional phase between frames.
     private static final long CHANGE_UNITS = 100_000_000L * 100;
 
+    /** Text and spacing stay fixed while the engine restyles its existing columns. */
+    static final class TextLayout {
+        private final String[] symbols;
+        final double columnSpacing;
+
+        TextLayout(WallpaperSettings settings) {
+            symbols = Graphemes.split(settings.text());
+            Paint measure = new Paint();
+            measure.setTextSize(settings.trail().textSize());
+            float digit = measure.measureText("0");
+            float widest = digit;
+            if (settings.mode().custom()) {
+                // Measure each distinct grapheme once, including full emoji sequences.
+                for (String symbol : new HashSet<>(Arrays.asList(symbols)))
+                    widest = Math.max(widest, measure.measureText(symbol));
+            }
+            // Preserve the dense original columns for binary, katakana and narrow custom text.
+            columnSpacing = widest > digit ? Math.ceil(widest) : Math.max(1.0, digit / 1.5);
+        }
+    }
+
     /** Computed once per surface configuration and shared only within that engine. */
     static final class Style {
         private static final Paint[] NO_HIGHLIGHTS = new Paint[0];
         private static final int[] GLOW_ALPHA = {242, 115, 38}; // 95%, 45%, 15%
 
         final WallpaperSettings settings;
-        final double columnSpacing;
-        private final String[] symbols;
+        final TextLayout layout;
         private final int[] alpha;
         private final SparseArray<Paint[]> highlights;
         private final boolean darkHighlight;
@@ -46,6 +66,11 @@ final class BitSequence {
         private final BlurMaskFilter slightBlur = new BlurMaskFilter(2, BlurMaskFilter.Blur.NORMAL);
 
         Style(WallpaperSettings settings) {
+            this(settings, new TextLayout(settings));
+        }
+
+        Style(WallpaperSettings settings, TextLayout layout) {
+            this.layout = layout;
             this.settings = settings;
             highlights = settings.highlight().enabled() ? new SparseArray<>() : null;
             // Keep the white glow on dark backgrounds, but give light backgrounds a dark tip.
@@ -54,10 +79,9 @@ final class BitSequence {
                             && ColorUtils.calculateContrast(
                                             Color.WHITE, settings.colors().background())
                                     < 3.0;
-            symbols = Graphemes.split(settings.text());
             int length =
                     settings.mode() == CharacterMode.EXACT
-                            ? symbols.length
+                            ? layout.symbols.length
                             : settings.trail().numBits();
             // Limit recording to dense exact text. Other modes draw directly as before.
             sections =
@@ -79,17 +103,6 @@ final class BitSequence {
                                 : (int) Math.round(240 * Math.pow(position, exponent));
                 alpha[i] = Math.max(minAlpha, opacity);
             }
-            Paint measure = new Paint();
-            measure.setTextSize(settings.trail().textSize());
-            float digit = measure.measureText("0");
-            float widest = digit;
-            if (settings.mode().custom()) {
-                // Measure each distinct grapheme once, including full emoji sequences.
-                for (String symbol : new HashSet<>(Arrays.asList(symbols)))
-                    widest = Math.max(widest, measure.measureText(symbol));
-            }
-            // Preserve the dense original columns for binary, katakana and narrow custom text.
-            columnSpacing = widest > digit ? Math.ceil(widest) : Math.max(1.0, digit / 1.5);
         }
 
         // Blend toward the tip from the actual trail color. A fixed gray can dim bright trails.
@@ -166,7 +179,8 @@ final class BitSequence {
     }
 
     private String nextSymbol() {
-        return style.symbols[random.nextInt(style.symbols.length)];
+        String[] symbols = style.layout.symbols;
+        return symbols[random.nextInt(symbols.length)];
     }
 
     private void reset() {
@@ -279,7 +293,9 @@ final class BitSequence {
         int length = style.alpha.length;
         for (int i = start; i < end; i++) {
             String symbol =
-                    trail == null ? style.symbols[length - 1 - i] : trail[(first + i) % length];
+                    trail == null
+                            ? style.layout.symbols[length - 1 - i]
+                            : trail[(first + i) % length];
             int offset = length - 1 - i;
             Paint glyph;
             if (offset < highlights.length) {

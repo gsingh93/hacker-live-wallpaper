@@ -21,6 +21,7 @@ final class WallpaperAnimation implements Choreographer.FrameCallback {
     private SurfaceHolder holder;
     private int width;
     private int height;
+    private BitSequence.TextLayout layout;
     private BitSequence[] columns;
     private boolean visible;
     private boolean pending;
@@ -42,7 +43,7 @@ final class WallpaperAnimation implements Choreographer.FrameCallback {
             rebuild();
             return;
         }
-        BitSequence.Style style = new BitSequence.Style(next);
+        BitSequence.Style style = new BitSequence.Style(next, layout);
         for (BitSequence column : columns) column.restyle(style);
         dirty = true;
         if (visible) {
@@ -72,6 +73,7 @@ final class WallpaperAnimation implements Choreographer.FrameCallback {
     private void rebuild() {
         stopClock();
         columns = null;
+        layout = null;
         dirty = true;
         if (visible) startClock();
     }
@@ -91,6 +93,7 @@ final class WallpaperAnimation implements Choreographer.FrameCallback {
         stopClock();
         holder = null;
         columns = null;
+        layout = null;
     }
 
     private void startClock() {
@@ -100,11 +103,12 @@ final class WallpaperAnimation implements Choreographer.FrameCallback {
     private boolean ensureColumns() {
         if (holder == null || width <= 0 || height <= 0 || settings == null) return false;
         if (columns == null) {
-            BitSequence.Style style = new BitSequence.Style(settings);
-            int count = Math.max(1, (int) (width / style.columnSpacing));
+            layout = new BitSequence.TextLayout(settings);
+            BitSequence.Style style = new BitSequence.Style(settings, layout);
+            int count = Math.max(1, (int) (width / layout.columnSpacing));
             columns = new BitSequence[count];
             for (int i = 0; i < count; i++) {
-                int x = (int) (i * style.columnSpacing);
+                int x = (int) (i * layout.columnSpacing);
                 columns[i] = new BitSequence(style, x, height, random);
             }
         }

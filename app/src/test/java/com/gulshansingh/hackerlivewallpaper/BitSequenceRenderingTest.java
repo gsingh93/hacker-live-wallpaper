@@ -123,13 +123,13 @@ public class BitSequenceRenderingTest {
             if (mode.custom()) prefs.edit().putString(mode.key, "010").apply();
             assertEquals(
                     original,
-                    new BitSequence.Style(WallpaperSettings.read(context)).columnSpacing,
+                    new BitSequence.TextLayout(WallpaperSettings.read(context)).columnSpacing,
                     .001);
             if (!mode.custom()) continue;
             for (String symbol : new String[] {"W", "猫", "👩‍👩‍👧‍👧"}) {
                 prefs.edit().putString(mode.key, "0" + symbol + "0").apply();
                 double spacing =
-                        new BitSequence.Style(WallpaperSettings.read(context)).columnSpacing;
+                        new BitSequence.TextLayout(WallpaperSettings.read(context)).columnSpacing;
                 assertTrue(spacing > original);
                 assertEquals(Math.ceil(measure.measureText(symbol)), spacing, .001);
             }
@@ -647,7 +647,10 @@ public class BitSequenceRenderingTest {
                 .putInt(SIZE, 20)
                 .putBoolean(DEPTH, false)
                 .apply();
-        BitSequence seq = column(220, new Random(42));
+        var layout = new BitSequence.TextLayout(WallpaperSettings.read(context));
+        var original = new BitSequence.Style(WallpaperSettings.read(context), layout);
+        BitSequence seq = new BitSequence(original, 0, 220, new Random(42));
+        seq.advance(seq.delayNanos());
         seq.y = 200 - 63 * 20;
         Bitmap before = Bitmap.createBitmap(48, 220, Bitmap.Config.ARGB_8888);
         seq.draw(new Canvas(before));
@@ -656,7 +659,7 @@ public class BitSequenceRenderingTest {
                 .putBoolean(HIGHLIGHT, true)
                 .putInt(FADE, 125)
                 .apply();
-        seq.restyle(new BitSequence.Style(WallpaperSettings.read(context)));
+        seq.restyle(new BitSequence.Style(WallpaperSettings.read(context), layout));
         Bitmap updated = Bitmap.createBitmap(48, 220, Bitmap.Config.ARGB_8888);
         seq.draw(new Canvas(updated));
         BitSequence fresh = column(220, new Random(42));
