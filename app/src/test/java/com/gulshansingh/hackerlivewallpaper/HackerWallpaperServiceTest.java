@@ -5,13 +5,19 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import android.Manifest;
+import android.app.WallpaperColors;
 import android.app.WallpaperInfo;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.graphics.Color;
 import android.service.wallpaper.WallpaperService;
+
+import androidx.preference.PreferenceManager;
+
+import com.gulshansingh.hackerlivewallpaper.settings.WallpaperSettings;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -41,6 +47,38 @@ public class HackerWallpaperServiceTest {
                 packages.getActivityInfo(new ComponentName(context, SettingsActivity.class), 0)
                         .exported);
         assertNotNull(info.loadThumbnail(packages));
+    }
+
+    @Test
+    @Config(sdk = {33, 35, 36, 37})
+    public void engineReportsTheAppliedPaletteWithoutNeedingASurface() {
+        var controller = Robolectric.buildService(HackerWallpaperService.class).create();
+        var service = controller.get();
+        var engine = service.onCreateEngine();
+        try {
+            engine.onCreate(engine.getSurfaceHolder());
+            WallpaperColors initial = engine.onComputeColors();
+            assertEquals(Color.BLACK, initial.getPrimaryColor().toArgb());
+            assertEquals(Color.GREEN, initial.getSecondaryColor().toArgb());
+            assertEquals(WallpaperColors.HINT_SUPPORTS_DARK_THEME, initial.getColorHints());
+
+            PreferenceManager.getDefaultSharedPreferences(service)
+                    .edit()
+                    .putInt(WallpaperSettings.BACKGROUND, Color.WHITE)
+                    .putInt(WallpaperSettings.FOREGROUND, Color.BLUE)
+                    .apply();
+            assertEquals(initial, engine.onComputeColors());
+            ((WallpaperApplication) service.getApplication())
+                    .settingsCoordinator()
+                    .applyIfChanged(WallpaperSettings.read(service));
+            WallpaperColors updated = engine.onComputeColors();
+            assertEquals(Color.WHITE, updated.getPrimaryColor().toArgb());
+            assertEquals(Color.BLUE, updated.getSecondaryColor().toArgb());
+            assertEquals(WallpaperColors.HINT_SUPPORTS_DARK_TEXT, updated.getColorHints());
+        } finally {
+            engine.onDestroy();
+            controller.destroy();
+        }
     }
 
     @Test
